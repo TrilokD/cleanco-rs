@@ -65,3 +65,14 @@ From `cleanco/clean.py` (internal/extended helpers also useful in Rust API):
 - `casefold()` expansions (e.g. `ß` -> `ss`) and `strip_punct()` producing empty tokens (e.g., standalone `"-"`, `"."`, `","` tokens).
 - `matches()` behavior with punctuated terms (e.g. `"MyCompany Ltd"` vs `"MyCompany Ltd."`) since `matches()` does not call `strip_punct()`.
 - Empty strings, whitespace-only strings, and punctuation-only strings.
+
+## Audited Unicode & Regex Differences (Python 3.13 / Unicode 15.1.0 vs Rust Crates)
+
+An exhaustive comparison across all 1,112,064 non-surrogate Unicode scalar values identified the following exact differences:
+
+1. **Connector Punctuation (`Pc`) in `strip_tail`**:
+   - Python's `re.UNICODE` `\w` matches `L*`, `N*`, and `U+005F` (`_`), but does **not** match the other 9 `Pc` characters (e.g. `U+203F`, `U+FF3F`). `cleanco-rs` matches Python `re` here by explicitly checking `c == '_'` rather than `GeneralCategory::ConnectorPunctuation`.
+2. **Unicode Version Deltas**:
+   - `unicode-casefold 0.2.0` reflects an older UCD table than Python 3.13 (Unicode 15.1.0), yielding **129** code point `casefold` differences (e.g., Georgian Mtavruli `U+1C90..U+1CBA`).
+   - `unicode-general-category 1.1.0` and `unicode-normalization 0.1.26` reflect Unicode 16.0, which is newer than Python 3.13's Unicode 15.1.0 (e.g., **37** `Mn` category differences and **4,382** newly assigned Unicode 16.0 `L*`/`N*` code points in `is_python_word_char`).
+   - Zero discrepancies occur across all 2,019 Stage 1 normalization fixtures and all 6,050 Stage 2 `basename` differential fixtures.

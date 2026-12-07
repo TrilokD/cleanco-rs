@@ -13,12 +13,12 @@
 - Implement `prepare_default_terms` with deterministic ordering.
 - Add unit and differential tests verifying term counts, `NON_NFKD_MAP` coverage, and normalization parity.
 
-## Stage 2 — `basename` & `custom_basename` (Next)
-- Implement `custom_basename` (suffix, prefix, middle) and `basename` with exact v2.3 semantics.
-- Port all 7 upstream `tests/test_cleanname.py` cases to Rust tests.
-- Build a differential test harness comparing `cleanco-rs` against Python `cleanco` v2.3 on `tests/companies.csv` and edge-case corpora.
+## Stage 2 — `basename` & `custom_basename` (Complete)
+- Implement `custom_basename` (suffix, prefix, middle), `basename_with`, `basename`, `CleanOptions`, and `default_terms` (`LazyLock` cache) with exact v2.3 semantics.
+- Port all upstream `tests/test_cleanname.py` cases to Rust tests.
+- Build a differential test suite comparing `cleanco-rs` against Python `cleanco` v2.3 on `tests/companies.csv`, all flag combinations, all 321 terms in all positions, and seeded randomized inputs.
 
-## Stage 3 — Classification (`typesources`, `countrysources`, `matches`)
+## Stage 3 — Classification (`typesources`, `countrysources`, `matches`) (Next)
 - Implement `typesources`, `countrysources`, and `matches` with exact v2.3 ordering and matching semantics.
 - Add unit and differential tests for classification parity.
 

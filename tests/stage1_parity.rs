@@ -98,6 +98,9 @@ fn edge_cases_empty_whitespace_punctuation_and_unicode() {
     assert_eq!(strip_tail("---"), "");
     assert_eq!(strip_tail("Company.\n"), "Company.");
     assert_eq!(strip_tail("Company_123!!!"), "Company_123");
+    // Non-underscore Unicode Pc connector punctuation is NOT \w in Python `re`.
+    assert_eq!(strip_tail("Company\u{203f}"), "Company");
+    assert_eq!(strip_tail("Company\u{ff3f}"), "Company");
 
     assert_eq!(strip_punct("a.b,c-d"), "abcd");
     assert_eq!(normalized("Straße GmbH"), "strasse gmbh");

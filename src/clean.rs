@@ -2,11 +2,51 @@
 //! matching Python `cleanco` v2.3 (`cleanco/clean.py`).
 
 use std::collections::BTreeSet;
+use std::sync::LazyLock;
 use unicode_casefold::UnicodeCaseFold;
 use unicode_general_category::{GeneralCategory, get_general_category};
 use unicode_normalization::UnicodeNormalization;
 
 use crate::termdata::{NON_NFKD_MAP, TERMS_BY_COUNTRY, TERMS_BY_TYPE};
+
+static DEFAULT_TERMS: LazyLock<Vec<(usize, Vec<String>)>> = LazyLock::new(prepare_default_terms);
+
+/// Options controlling which term positions [`custom_basename`] and
+/// [`basename_with`] strip from an organization name.
+///
+/// Matches the default parameters of Python `cleanco.clean.custom_basename`:
+/// `suffix = true`, `prefix = false`, `middle = false`.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct CleanOptions {
+    /// Strip matching legal terms from the end of the name.
+    pub suffix: bool,
+    /// Strip matching legal terms from the start of the name.
+    pub prefix: bool,
+    /// Strip matching legal terms from the middle of the name.
+    pub middle: bool,
+}
+
+impl Default for CleanOptions {
+    fn default() -> Self {
+        Self {
+            suffix: true,
+            prefix: false,
+            middle: false,
+        }
+    }
+}
+
+impl CleanOptions {
+    /// Returns [`CleanOptions`] with `suffix`, `prefix`, and `middle` all enabled.
+    #[must_use]
+    pub const fn all() -> Self {
+        Self {
+            suffix: true,
+            prefix: true,
+            middle: true,
+        }
+    }
+}
 
 /// Look up a character in the sorted `NON_NFKD_MAP` table.
 fn lookup_non_nfkd(c: char) -> Option<&'static str> {
@@ -16,21 +56,24 @@ fn lookup_non_nfkd(c: char) -> Option<&'static str> {
         .map(|idx| NON_NFKD_MAP[idx].1)
 }
 
-/// Returns `true` if `c` matches Python's `re.UNICODE` `\w` character class
-/// (`L*`, `N*`, or `Pc`).
+/// Returns `true` if `c` matches Python's `re.UNICODE` `\w` character class:
+/// Unicode letters (`L*`), numbers (`N*`), and ASCII underscore (`_`, `U+005F`).
+///
+/// Note: Other `Pc` connector punctuation characters (such as `U+203F` or
+/// `U+FF3F`) do not match `\w` in Python's `re` module.
 fn is_python_word_char(c: char) -> bool {
-    matches!(
-        get_general_category(c),
-        GeneralCategory::UppercaseLetter
-            | GeneralCategory::LowercaseLetter
-            | GeneralCategory::TitlecaseLetter
-            | GeneralCategory::ModifierLetter
-            | GeneralCategory::OtherLetter
-            | GeneralCategory::DecimalNumber
-            | GeneralCategory::LetterNumber
-            | GeneralCategory::OtherNumber
-            | GeneralCategory::ConnectorPunctuation
-    )
+    c == '_'
+        || matches!(
+            get_general_category(c),
+            GeneralCategory::UppercaseLetter
+                | GeneralCategory::LowercaseLetter
+                | GeneralCategory::TitlecaseLetter
+                | GeneralCategory::ModifierLetter
+                | GeneralCategory::OtherLetter
+                | GeneralCategory::DecimalNumber
+                | GeneralCategory::LetterNumber
+                | GeneralCategory::OtherNumber
+        )
 }
 
 /// Perform caseless Unicode normalization and accent/non-NFKD removal,
@@ -118,4 +161,138 @@ where
 #[must_use]
 pub fn prepare_default_terms() -> Vec<(usize, Vec<String>)> {
     prepare_terms(get_unique_terms())
+}
+
+/// Return a cached reference to the default prepared terms from `cleanco` v2.3.
+#[must_use]
+pub fn default_terms() -> &'static [(usize, Vec<String>)] {
+    &DEFAULT_TERMS
+}
+
+/// Return a cleaned base version of `name` by stripping matching legal entity
+/// terms using the provided `terms` and `options`.
+///
+/// Mirrors `cleanco.clean.custom_basename` in Python `cleanco` v2.3.
+///
+/// # Examples
+///
+/// ```
+/// use cleanco_rs::{CleanOptions, custom_basename, default_terms};
+///
+/// let cleaned = custom_basename("Oy Hello World Ab", default_terms(), CleanOptions::all());
+/// assert_eq!(cleaned, "Hello World");
+/// ```
+#[must_use]
+pub fn custom_basename(
+    name: &str,
+    terms: &[(usize, Vec<String>)],
+    options: CleanOptions,
+) -> String {
+    let name = strip_tail(name);
+    let mut nparts: Vec<&str> = name.split_whitespace().collect();
+    let nname = normalized(name);
+    let mut nnparts: Vec<String> = nname.split_whitespace().map(strip_punct).collect();
+    let nnsize = nnparts.len();
+
+    if options.suffix {
+        for (termsize, termparts) in terms {
+            let termsize = *termsize;
+            if termsize == 0 {
+                if nnparts.is_empty() && termparts.is_empty() {
+                    nnparts.clear();
+                    nparts.clear();
+                }
+            } else if nnparts.len() >= termsize
+                && slices_eq(&nnparts[nnparts.len() - termsize..], termparts)
+            {
+                nnparts.truncate(nnparts.len() - termsize);
+                nparts.truncate(nparts.len().saturating_sub(termsize));
+            }
+        }
+    }
+
+    if options.prefix {
+        for (termsize, termparts) in terms {
+            let termsize = *termsize;
+            if nnparts.len() >= termsize && slices_eq(&nnparts[..termsize], termparts) {
+                nnparts.drain(..termsize);
+                let n_end = termsize.min(nparts.len());
+                nparts.drain(..n_end);
+            }
+        }
+    }
+
+    if options.middle {
+        for (termsize, termparts) in terms {
+            let termsize = *termsize;
+            if termsize > 1 {
+                if nnsize > termsize + 1 {
+                    for i in 0..=(nnsize - termsize) {
+                        if nnparts
+                            .get(i..i + termsize)
+                            .is_some_and(|slice| slices_eq(slice, termparts))
+                        {
+                            nnparts.drain(i..i + termsize);
+                            let n_end = (i + termsize).min(nparts.len());
+                            if i < n_end {
+                                nparts.drain(i..n_end);
+                            }
+                        }
+                    }
+                }
+            } else if termsize == 1 && nnparts.len() > 2 {
+                let target = &termparts[0];
+                if let Some(idx) = nnparts[1..nnparts.len() - 1]
+                    .iter()
+                    .position(|part| part == target)
+                {
+                    nnparts.remove(idx + 1);
+                    if idx + 1 < nparts.len() {
+                        nparts.remove(idx + 1);
+                    }
+                }
+            }
+        }
+    }
+
+    let joined = nparts.join(" ");
+    strip_tail(&joined).to_owned()
+}
+
+/// Return a cleaned base version of `name` using the cached default `cleanco`
+/// v2.3 terms and custom [`CleanOptions`].
+///
+/// # Examples
+///
+/// ```
+/// use cleanco_rs::{CleanOptions, basename_with};
+///
+/// let cleaned = basename_with("Daddy & Sons, Ltd.", CleanOptions::all());
+/// assert_eq!(cleaned, "Daddy & Sons");
+/// ```
+#[must_use]
+pub fn basename_with(name: &str, options: CleanOptions) -> String {
+    custom_basename(name, default_terms(), options)
+}
+
+/// Return a cleaned base version of `name` by stripping trailing legal entity
+/// suffixes using the cached default `cleanco` v2.3 terms.
+///
+/// Equivalent to `basename_with(name, CleanOptions::default())`.
+///
+/// # Examples
+///
+/// ```
+/// use cleanco_rs::basename;
+///
+/// assert_eq!(basename("Some Big Pharma, LLC"), "Some Big Pharma");
+/// assert_eq!(basename("Hello, World, ltd."), "Hello, World");
+/// ```
+#[must_use]
+pub fn basename(name: &str) -> String {
+    basename_with(name, CleanOptions::default())
+}
+
+fn slices_eq(a: &[String], b: &[String]) -> bool {
+    a.len() == b.len() && a.iter().zip(b.iter()).all(|(x, y)| x == y)
 }

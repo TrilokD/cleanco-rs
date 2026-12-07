@@ -8,7 +8,19 @@ An unofficial, compatibility-first, native Rust port of the Python [`cleanco`](h
 
 - **Upstream Repository:** <https://github.com/psolin/cleanco>
 - **Target Version:** `cleanco` v2.3 (commit `6567188f77e979edc2ea627b04d339144c9c02ae`)
-- **Status:** Stage 1 — Embedded `cleanco` v2.3 dictionaries, `NON_NFKD_MAP`, Unicode normalization (`remove_accents` / `normalized`), `strip_punct`, `strip_tail`, and `prepare_default_terms` implemented and verified against Python `cleanco` v2.3. `basename`, `custom_basename`, and classification APIs are scheduled for Stages 2–3.
+- **Status:** Stage 2 — Core cleaning APIs (`basename`, `basename_with`, `custom_basename`, `CleanOptions`, `default_terms`) implemented and verified against Python `cleanco` v2.3. Classification APIs (`typesources`, `countrysources`, `matches`) are scheduled for Stage 3.
+
+## Usage
+
+```rust
+use cleanco_rs::{CleanOptions, basename, basename_with};
+
+assert_eq!(basename("Some Big Pharma, LLC"), "Some Big Pharma");
+assert_eq!(
+    basename_with("Oy Hello World Ab", CleanOptions::all()),
+    "Hello World"
+);
+```
 
 ## Comparison with Existing Rust Crates
 

@@ -9,7 +9,9 @@ from __future__ import annotations
 
 import argparse
 import csv
+import itertools
 import pathlib
+import random
 import subprocess
 import sys
 
@@ -48,6 +50,18 @@ def verify_upstream_commit(upstream_dir: pathlib.Path) -> None:
         )
 
 
+def load_companies_csv(upstream_dir: pathlib.Path) -> list[str]:
+    companies_csv = upstream_dir / "tests" / "companies.csv"
+    rows: list[str] = []
+    if companies_csv.exists():
+        with companies_csv.open("r", encoding="utf-8", newline="") as f:
+            reader = csv.reader(f)
+            for row in reader:
+                if row:
+                    rows.append(row[0])
+    return rows
+
+
 def collect_test_inputs(upstream_dir: pathlib.Path, clean_mod) -> list[str]:
     inputs: list[str] = [
         "",
@@ -80,32 +94,24 @@ def collect_test_inputs(upstream_dir: pathlib.Path, clean_mod) -> list[str]:
         "Company.\n",
         "Company!\n",
         "Company\r\n",
+        "Company\u203f",
+        "Company\uff3f",
         "ﬁrm ﬀ GmbH",
         "veř. obch. spol.",
         " i/s",
     ]
 
-    # Include all NON_NFKD_MAP keys
     from cleanco.non_nfkd_map import NON_NFKD_MAP
 
     for ch in sorted(NON_NFKD_MAP.keys(), key=ord):
         inputs.append(ch)
         inputs.append(f"X{ch}Y.")
 
-    # Include all raw unique terms
     for term in sorted(clean_mod.get_unique_terms()):
         inputs.append(term)
 
-    # Include upstream tests/companies.csv
-    companies_csv = upstream_dir / "tests" / "companies.csv"
-    if companies_csv.exists():
-        with companies_csv.open("r", encoding="utf-8", newline="") as f:
-            reader = csv.reader(f)
-            for row in reader:
-                if row:
-                    inputs.append(row[0])
+    inputs.extend(load_companies_csv(upstream_dir))
 
-    # Deduplicate while preserving order
     seen: set[str] = set()
     unique_inputs: list[str] = []
     for item in inputs:
@@ -113,6 +119,129 @@ def collect_test_inputs(upstream_dir: pathlib.Path, clean_mod) -> list[str]:
             seen.add(item)
             unique_inputs.append(item)
     return unique_inputs
+
+
+def collect_basename_cases(upstream_dir: pathlib.Path, clean_mod) -> list[tuple[str, bool, bool, bool]]:
+    cases: list[tuple[str, bool, bool, bool]] = []
+
+    edge_inputs = [
+        "",
+        " ",
+        "   \t\n ",
+        "...",
+        "---",
+        ".,-",
+        "Oy",
+        "Ltd.",
+        "Ab Oy",
+        "Oy Ab",
+        "Hello World Oy",
+        "Hello World, ltd.",
+        "Hello    World ltd",
+        "Hello World ltd ",
+        "Hello World ltd. ",
+        " Hello World ltd. ",
+        "Oy Hello World",
+        "Oy Hello World Ab",
+        "Hello Oy World",
+        "Hello pty ltd World",
+        "Hello Oy World Ab",
+        "Ab Oy Hello World",
+        "Hello World Ab Oy",
+        "Hello World Oy Ab",
+        "Hello Ab Oy World",
+        "Hello, World, ltd.",
+        "Hello. World, Oy",
+        "Säätämö Oy",
+        "Säätämö, Oy",
+        "Säätämo Oy",
+        "Äätämo Oy",
+        "Äätämö",
+        "ОАО Новороссийский морской торговый порт",
+        "Łoś spółka z o.o",
+        "Łoś spolka z o.o",
+        "Acme GmbH & Co. KG",
+        "Acme GmbH & Co. KG!",
+        "Acme Pty. Ltd. Inc.",
+        "Acme S.A.S.U. S.A.",
+        "Acme Sp. z o.o. Sp.k.",
+        "Straße GmbH & Co. KG",
+        "Company\u203f",
+        "Company\uff3f",
+        "Company_123!!!",
+    ]
+
+    for s in edge_inputs:
+        for suffix, prefix, middle in itertools.product((False, True), repeat=3):
+            cases.append((s, suffix, prefix, middle))
+
+    # All companies.csv entries with default basename and all-flags basename
+    for company in load_companies_csv(upstream_dir):
+        cases.append((company, True, False, False))
+        cases.append((company, True, True, True))
+
+    # Every unique term in prefix, middle, suffix, and standalone positions
+    for term in sorted(clean_mod.get_unique_terms()):
+        stripped = term.strip()
+        if not stripped:
+            continue
+        for candidate in (
+            stripped,
+            f"{stripped} Acme",
+            f"Acme {stripped} Holdings",
+            f"Acme {stripped}",
+        ):
+            cases.append((candidate, True, False, False))
+            cases.append((candidate, True, True, True))
+
+    # Deterministic randomized corpus
+    rng = random.Random(20261207)
+    base_words = [
+        "Acme",
+        "Global",
+        "Säätämö",
+        "Łoś",
+        "Straße",
+        "Société",
+        "Порт",
+        "Tech",
+        "Ventures,",
+        "Holdings.",
+        "Nordic-Group",
+        "A&B",
+    ]
+    terms_list = sorted(t.strip() for t in clean_mod.get_unique_terms() if t.strip())
+    tails = ["", " ", ".", "!", "...", ", ", " - "]
+    flag_combos = list(itertools.product((False, True), repeat=3))
+
+    for _ in range(500):
+        parts: list[str] = []
+        if rng.random() < 0.4:
+            parts.append(rng.choice(terms_list))
+        n_base = rng.randint(1, 3)
+        for idx in range(n_base):
+            parts.append(rng.choice(base_words))
+            if idx == 0 and n_base > 1 and rng.random() < 0.35:
+                parts.append(rng.choice(terms_list))
+        if rng.random() < 0.65:
+            parts.append(rng.choice(terms_list))
+        if rng.random() < 0.25:
+            parts.append(rng.choice(terms_list))
+        sep = "  " if rng.random() < 0.15 else " "
+        name = sep.join(parts) + rng.choice(tails)
+        if rng.random() < 0.1:
+            name = " " + name
+        suffix, prefix, middle = rng.choice(flag_combos)
+        cases.append((name, suffix, prefix, middle))
+
+    # Deduplicate preserving order
+    seen: set[tuple[str, bool, bool, bool]] = set()
+    unique_cases: list[tuple[str, bool, bool, bool]] = []
+    for c in cases:
+        if c not in seen:
+            seen.add(c)
+            unique_cases.append(c)
+    return unique_cases
 
 
 def main() -> int:
@@ -137,11 +266,14 @@ def main() -> int:
 
     prepared = clean.prepare_default_terms()
     inputs = collect_test_inputs(args.upstream_dir, clean)
+    basename_cases = collect_basename_cases(args.upstream_dir, clean)
 
     lines: list[str] = [
         "// @generated by scripts/generate_fixtures.py from cleanco v2.3",
         f"// Upstream commit: {EXPECTED_COMMIT}",
         "// Do not edit manually.",
+        "",
+        "#![allow(dead_code)]",
         "",
         "/// Expected `prepare_default_terms()` output from Python cleanco v2.3.",
         "pub const PREPARED_TERMS_FIXTURE: &[(usize, &[&str])] = &[",
@@ -168,12 +300,30 @@ def main() -> int:
             f"    ({rust_str_literal(s)}, {rust_str_literal(norm)}, {rust_str_literal(sp)}, {rust_str_literal(st)}),"
         )
 
+    lines.extend(
+        [
+            "];",
+            "",
+            "/// `(input, suffix, prefix, middle, expected_basename)` fixtures.",
+            "pub const BASENAME_FIXTURES: &[(&str, bool, bool, bool, &str)] = &[",
+        ]
+    )
+
+    for s, suffix, prefix, middle in basename_cases:
+        expected = clean.basename(s, suffix=suffix, prefix=prefix, middle=middle)
+        s_bool = "true" if suffix else "false"
+        p_bool = "true" if prefix else "false"
+        m_bool = "true" if middle else "false"
+        lines.append(
+            f"    ({rust_str_literal(s)}, {s_bool}, {p_bool}, {m_bool}, {rust_str_literal(expected)}),"
+        )
+
     lines.extend(["];", ""])
 
     args.output.parent.mkdir(parents=True, exist_ok=True)
     args.output.write_text("\n".join(lines), encoding="utf-8")
     print(
-        f"Wrote {args.output}: {len(prepared)} prepared terms, {len(inputs)} normalization fixtures"
+        f"Wrote {args.output}: {len(prepared)} prepared terms, {len(inputs)} normalization fixtures, {len(basename_cases)} basename fixtures"
     )
     return 0
 

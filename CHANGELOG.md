@@ -8,6 +8,15 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ## [Unreleased]
 
 ### Added
+- **Stage 2 — Core Cleaning Algorithms**:
+  - Implemented `CleanOptions`, `default_terms` (cached via `std::sync::LazyLock`), `custom_basename`, `basename_with`, and `basename` in [`src/clean.rs`](src/clean.rs) and re-exported them from [`src/lib.rs`](src/lib.rs).
+  - Added executable Rust doc-tests and ported all upstream `tests/test_cleanname.py` cases plus 6,050 differential `basename` fixtures (covering `tests/companies.csv`, all 8 flag combinations, all 321 unique terms in prefix/middle/suffix/standalone positions, and 500 seeded randomized inputs) in [`tests/stage2_cleaning.rs`](tests/stage2_cleaning.rs).
+  - Added `Pc` connector punctuation regression test in [`tests/stage1_parity.rs`](tests/stage1_parity.rs).
+
+### Fixed
+- Restricted `is_python_word_char` in [`src/clean.rs`](src/clean.rs) so only ASCII `_` (`U+005F`) matches `\w` among `Pc` connector punctuation, matching Python `re.UNICODE` semantics (excluding `U+203F`, `U+FF3F`, etc.).
+
+### Added (Earlier in Unreleased)
 - **Stage 1 — Term Data & Unicode Normalization Core**:
   - Reproducible Python export script ([`scripts/export_upstream_data.py`](scripts/export_upstream_data.py)) generating [`src/termdata.rs`](src/termdata.rs) from pinned `cleanco` v2.3 (`6567188f77e979edc2ea627b04d339144c9c02ae`): 16 organization types (203 entries), 67 country keys (417 entries), and 172 `NON_NFKD_MAP` mappings.
   - Unicode normalization and term preparation in [`src/clean.rs`](src/clean.rs): `remove_accents`, `normalized`, `strip_punct`, `strip_tail`, `get_unique_terms`, `prepare_terms`, and `prepare_default_terms` (321 prepared unique terms).

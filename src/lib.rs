@@ -3,14 +3,22 @@
 //! `cleanco-rs` is an unofficial, compatibility-first, native Rust port of the
 //! Python `cleanco` library (target compatibility: v2.3).
 //!
-//! Stage 1 implements the embedded `cleanco` v2.3 term dictionaries,
-//! `NON_NFKD_MAP`, Unicode normalization (`remove_accents` / `normalized`),
-//! `strip_punct`, `strip_tail`, and `prepare_default_terms`.
+//! # Example
+//!
+//! ```
+//! use cleanco_rs::{CleanOptions, basename, basename_with};
+//!
+//! assert_eq!(basename("Some Big Pharma, LLC"), "Some Big Pharma");
+//! assert_eq!(
+//!     basename_with("Oy Hello World Ab", CleanOptions::all()),
+//!     "Hello World"
+//! );
+//! ```
 
 pub mod clean;
 pub mod termdata;
 
 pub use clean::{
-    get_unique_terms, normalized, prepare_default_terms, prepare_terms, remove_accents,
-    strip_punct, strip_tail,
+    CleanOptions, basename, basename_with, custom_basename, default_terms, get_unique_terms,
+    normalized, prepare_default_terms, prepare_terms, remove_accents, strip_punct, strip_tail,
 };

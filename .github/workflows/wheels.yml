@@ -85,7 +85,7 @@ jobs:
           "$PY" -m pytest -v python/tests/test_cleanco_rs.py
 
       - name: Upload wheel artifact
-        uses: actions/upload-artifact@v6
+        uses: actions/upload-artifact@v7
         with:
           name: wheels-${{ matrix.platform.target }}-${{ matrix.platform.os }}
           path: python/dist/*.whl

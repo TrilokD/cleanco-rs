@@ -1,0 +1,11 @@
+[package]
+name = "cleanco-rs"
+version = "0.1.0"
+edition = "2024"
+license = "MIT"
+description = "Unofficial, compatibility-first, native Rust port of the Python Cleanco library (v2.3)"
+readme = "README.md"
+keywords = ["company", "organization", "normalization", "cleanco", "nlp"]
+categories = ["text-processing"]
+
+[dependencies]

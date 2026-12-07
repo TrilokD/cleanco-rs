@@ -5,6 +5,8 @@ edition = "2024"
 rust-version = "1.85"
 license = "MIT"
 description = "Unofficial, compatibility-first, native Rust port of the Python Cleanco library (v2.3)"
+repository = "https://github.com/TrilokD/cleanco-rs"
+documentation = "https://docs.rs/cleanco-rs"
 readme = "README.md"
 keywords = ["company", "organization", "normalization", "cleanco", "nlp"]
 categories = ["text-processing"]
@@ -14,5 +16,10 @@ exclude = [".github/", ".gitattributes", "scripts/"]
 unicode-normalization = "0.1.26"
 
 [dev-dependencies]
+criterion = { version = "0.7.0", default-features = false, features = ["cargo_bench_support"] }
 serde = { version = "1.0", features = ["derive"] }
 serde_json = "1.0"
+
+[[bench]]
+name = "cleanco_bench"
+harness = false

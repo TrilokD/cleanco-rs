@@ -8,6 +8,16 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ## [Unreleased]
 
 ### Added
+- **Stage 5 — Benchmarks & Optimization**:
+  - Added MSRV-compatible Criterion benchmarks ([`benches/cleanco_bench.rs`](benches/cleanco_bench.rs)) for single-name latency, batch throughput (2,022 inputs), and classification, plus Python reference benchmark script ([`scripts/bench_python.py`](scripts/bench_python.py)) and report ([`docs/BENCHMARKS.md`](docs/BENCHMARKS.md)).
+  - Added ASCII fast paths in [`src/clean.rs`](src/clean.rs) (`remove_accents`, `strip_punct`, and whole-string `folded.nfkd()` when no 15.1 override is present) and `LazyLock`-cached normalized source tables for default `typesources()` / `countrysources()` in [`src/classify.rs`](src/classify.rs), preserving 100% behavioral parity.
+  - Completed [`Cargo.toml`](Cargo.toml) metadata (`repository`, `documentation`, `keywords`, `categories`).
+  - Updated GitHub Actions CI ([`.github/workflows/ci.yml`](.github/workflows/ci.yml)) to `actions/checkout@v6` (Node.js 24) and added `cargo bench --locked --no-run`.
+
+### Fixed
+- Replaced Rust 1.88 `let` chains in [`src/clean.rs`](src/clean.rs) (`E0658`) with Rust 1.85-compatible control flow, verified locally with `rustc 1.85.0` and stable Clippy.
+
+### Added (Earlier in Unreleased)
 - **Stage 4 — Compatibility Hardening & Repository Hygiene**:
   - Generated deterministic Unicode 15.1.0 lookup tables ([`src/unicode_15_1.rs`](src/unicode_15_1.rs)) via [`scripts/export_unicode_15_1.py`](scripts/export_unicode_15_1.py) matching Python 3.13 (`Unicode 15.1.0`) for `casefold`, `Mn` category, `\w` word characters, and NFKD overrides, plus Python `str.split()` whitespace semantics (`U+001C..=U+001F`).
   - Restructured generated differential fixtures into deterministic JSON files under `tests/fixtures/` (`prepared_terms.json`, `normalization.json`, `basename.json`, `typesources.json`, `countrysources.json`, `classify.json`) using `serde` / `serde_json` in `[dev-dependencies]`.

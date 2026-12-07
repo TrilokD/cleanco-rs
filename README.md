@@ -10,7 +10,7 @@ An unofficial, compatibility-first, native Rust port of the Python [`cleanco`](h
 - **Target Version:** `cleanco` v2.3 (commit `6567188f77e979edc2ea627b04d339144c9c02ae`)
 - **Unicode Compatibility:** Pinned to Unicode 15.1.0 (matching Python 3.13)
 - **MSRV:** Rust `1.85` (Rust 2024 edition)
-- **Status:** Stage 4 — Compatibility hardening, Unicode 15.1.0 parity, JSON fixture restructuring, and cross-platform CI complete. Benchmarks, optimization, and deferred features (Python bindings, batch processing) are next.
+- **Status:** Stage 5 — Compatibility-verified (`cleanco` v2.3, Unicode 15.1.0), MSRV `1.85` verified, Criterion benchmarks and parity-safe hot-path optimizations complete. Python bindings and batch processing remain deferred.
 
 ## Usage
 
@@ -55,6 +55,7 @@ assert_eq!(
 - [`AGENTS.md`](AGENTS.md) — Architecture, development rules, compatibility requirements, and verification procedures.
 - [`docs/UPSTREAM.md`](docs/UPSTREAM.md) — Upstream v2.3 audit (files, dictionaries, tests, dependencies, licensing).
 - [`docs/COMPATIBILITY.md`](docs/COMPATIBILITY.md) — API parity specification and edge cases.
+- [`docs/BENCHMARKS.md`](docs/BENCHMARKS.md) — Measured Criterion vs Python `cleanco` v2.3 benchmarks and reproducibility guide.
 - [`docs/ROADMAP.md`](docs/ROADMAP.md) — Staged development plan.
 
 ## Upstream Attribution & License

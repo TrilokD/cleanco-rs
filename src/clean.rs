@@ -74,9 +74,15 @@ pub(crate) fn split_python_whitespace(s: &str) -> impl Iterator<Item = &str> {
 /// `casefold` -> `NFKD` -> filter out `Mn` -> `NON_NFKD_MAP`.
 #[must_use]
 pub fn remove_accents(text: &str) -> String {
+    if text.is_ascii() {
+        return text.to_ascii_lowercase();
+    }
+
     let mut folded = String::with_capacity(text.len());
     for c in text.chars() {
-        if let Some(mapped) = casefold_char(c) {
+        if c.is_ascii() {
+            folded.push(c.to_ascii_lowercase());
+        } else if let Some(mapped) = casefold_char(c) {
             folded.push_str(mapped);
         } else {
             folded.push(c);
@@ -84,6 +90,19 @@ pub fn remove_accents(text: &str) -> String {
     }
 
     let mut out = String::with_capacity(folded.len());
+    if !folded.chars().any(|c| nfkd_override(c).is_some()) {
+        for nc in folded.nfkd() {
+            if !is_mn(nc) {
+                if let Some(mapped) = lookup_non_nfkd(nc) {
+                    out.push_str(mapped);
+                } else {
+                    out.push(nc);
+                }
+            }
+        }
+        return out;
+    }
+
     for c in folded.chars() {
         if let Some(override_str) = nfkd_override(c) {
             for nc in override_str.chars() {
@@ -120,7 +139,12 @@ pub fn normalized(text: &str) -> String {
 /// Strip `.`, `,`, and `-` characters, matching `cleanco.clean.strip_punct`.
 #[must_use]
 pub fn strip_punct(text: &str) -> String {
-    text.replace(['.', ',', '-'], "")
+    if !text.contains(['.', ',', '-']) {
+        return text.to_owned();
+    }
+    text.chars()
+        .filter(|&c| !matches!(c, '.' | ',' | '-'))
+        .collect()
 }
 
 /// Remove trailing non-word characters except `.`, matching
@@ -258,17 +282,16 @@ pub fn custom_basename(
                         }
                     }
                 }
-            } else if termsize == 1
-                && termparts.len() == 1
-                && nnparts.len() > 2
-                && let Some(target) = termparts.first()
-                && let Some(idx) = nnparts[1..nnparts.len() - 1]
+            } else if termsize == 1 && termparts.len() == 1 && nnparts.len() > 2 {
+                let target = &termparts[0];
+                if let Some(idx) = nnparts[1..nnparts.len() - 1]
                     .iter()
                     .position(|part| part == target)
-            {
-                nnparts.remove(idx + 1);
-                if idx + 1 < nparts.len() {
-                    nparts.remove(idx + 1);
+                {
+                    nnparts.remove(idx + 1);
+                    if idx + 1 < nparts.len() {
+                        nparts.remove(idx + 1);
+                    }
                 }
             }
         }

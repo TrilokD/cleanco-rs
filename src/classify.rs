@@ -12,6 +12,20 @@ static TYPE_SOURCES: LazyLock<Vec<(&'static str, &'static str)>> =
 static COUNTRY_SOURCES: LazyLock<Vec<(&'static str, &'static str)>> =
     LazyLock::new(|| build_sorted_sources(TERMS_BY_COUNTRY));
 
+static TYPE_SOURCES_NORMALIZED: LazyLock<Vec<(&'static str, String)>> = LazyLock::new(|| {
+    TYPE_SOURCES
+        .iter()
+        .map(|&(c, t)| (c, normalized(t)))
+        .collect()
+});
+
+static COUNTRY_SOURCES_NORMALIZED: LazyLock<Vec<(&'static str, String)>> = LazyLock::new(|| {
+    COUNTRY_SOURCES
+        .iter()
+        .map(|&(c, t)| (c, normalized(t)))
+        .collect()
+});
+
 fn build_sorted_sources(
     groups: &[(&'static str, &'static [&'static str])],
 ) -> Vec<(&'static str, &'static str)> {
@@ -94,6 +108,24 @@ where
     let nparts: Vec<String> = split_python_whitespace(name).map(normalized).collect();
 
     let mut result = Vec::new();
+    let ptr = sources.as_ptr() as usize;
+    if ptr == TYPE_SOURCES.as_ptr() as usize && sources.len() == TYPE_SOURCES.len() {
+        for &(classifier, ref nterm) in TYPE_SOURCES_NORMALIZED.iter() {
+            if nparts.iter().any(|part| part == nterm) {
+                result.push(classifier);
+            }
+        }
+        return result;
+    }
+    if ptr == COUNTRY_SOURCES.as_ptr() as usize && sources.len() == COUNTRY_SOURCES.len() {
+        for &(classifier, ref nterm) in COUNTRY_SOURCES_NORMALIZED.iter() {
+            if nparts.iter().any(|part| part == nterm) {
+                result.push(classifier);
+            }
+        }
+        return result;
+    }
+
     for (classifier, term) in sources {
         let nterm = normalized(term.as_ref());
         if nparts.iter().any(|part| part == &nterm) {

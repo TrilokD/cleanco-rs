@@ -15,6 +15,7 @@
 
 - **Upstream License:** MIT License (`LICENSE.txt`)
 - **Upstream Copyright:** `Copyright (c) 2015 Paul Solin <paul@paulsolin.com>`
+- **Unicode Data Attribution:** Unicode 15.1.0 Character Database tables in [`src/unicode_15_1.rs`](../src/unicode_15_1.rs) are derived from Python 3.13 `unicodedata` (Unicode License v3).
 - **Compatibility:** MIT allows porting and redistribution provided the copyright notice and permission notice are preserved. `cleanco-rs/LICENSE` preserves the upstream copyright notice.
 
 ## Upstream File Inventory (at tag `2.3`)

@@ -114,4 +114,12 @@ fn edge_cases_empty_whitespace_punctuation_and_unicode_15_1() {
         normalized("\u{0558}\u{209d}\u{a7f1}"),
         "\u{0558}\u{209d}\u{a7f1}"
     );
+    // Canonical combining mark reordering + Mn filtering
+    assert_eq!(normalized("a\u{0323}\u{0302}"), "a");
+    assert_eq!(normalized("a\u{0302}\u{0323}"), "a");
+    assert_eq!(normalized("\u{0142}\u{0301}"), "l");
+    assert_eq!(
+        normalized("\u{0915}\u{093c}\u{094d}\u{0937}"),
+        "\u{0915}\u{0937}"
+    );
 }

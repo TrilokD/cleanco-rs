@@ -28,7 +28,10 @@
 - Harden `custom_basename` against malformed custom terms.
 - Add GitHub Actions CI (Linux, Windows, macOS + MSRV `1.85.0`), `.gitattributes`, and `cargo package --list` hygiene.
 
-## Stage 5 — Benchmarks & Optimization (Next)
+## Stage 5 — Benchmarks & Optimization (Complete)
+- Add MSRV-compatible Criterion benchmarks (`benches/cleanco_bench.rs`) and reproducible Python reference benchmarks (`scripts/bench_python.py`), documented in `docs/BENCHMARKS.md`.
+- Add parity-safe ASCII fast paths in `remove_accents`/`strip_punct` and cached normalized default sources in `classify`.
+- Fix Rust 1.85 MSRV compatibility (`let` chains -> 1.85 control flow) and upgrade GitHub Actions to `actions/checkout@v6` (Node.js 24).
 - Ergonomic Rust API wrappers (while keeping v2.3-compatible defaults).
 - Benchmarks (Criterion) and zero-allocation / precomputed-term optimizations that preserve 100% behavioral parity.
 - Comprehensive rustdoc examples and CI workflow.

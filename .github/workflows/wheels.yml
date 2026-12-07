@@ -23,9 +23,9 @@ jobs:
             target: x86_64
             test: true
           - name: Linux ARM64
-            os: ubuntu-latest
+            os: ubuntu-24.04-arm
             target: aarch64
-            test: false
+            test: true
           - name: macOS Intel (x86_64)
             os: macos-latest
             target: x86_64

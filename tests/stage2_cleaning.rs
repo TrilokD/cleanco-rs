@@ -111,12 +111,30 @@ fn malformed_custom_terms_never_panic() {
         (1, vec![]),
         (2, vec!["onlyone".to_owned()]),
         (1, vec!["a".to_owned(), "b".to_owned()]),
+        (usize::MAX, vec!["acme".to_owned()]),
+        (
+            usize::MAX - 1,
+            vec!["acme".to_owned(), "holdings".to_owned()],
+        ),
+        (10_000, vec!["oversized".to_owned()]),
     ];
     assert_eq!(
         custom_basename("Acme Corp Ltd", &malformed, CleanOptions::all()),
         "Acme Corp Ltd"
     );
     assert_eq!(custom_basename("", &malformed, CleanOptions::all()), "");
+    assert_eq!(
+        custom_basename(
+            "Acme Holdings Ltd",
+            &[(usize::MAX, vec!["acme".to_owned()])],
+            CleanOptions {
+                suffix: false,
+                prefix: false,
+                middle: true,
+            }
+        ),
+        "Acme Holdings Ltd"
+    );
 }
 
 #[test]

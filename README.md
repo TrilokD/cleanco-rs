@@ -128,6 +128,8 @@ Measured on AMD Ryzen AI 9 HX 370 (Windows, `rustc 1.100.0`, `Python 3.13.14`) u
 - [`docs/BENCHMARKS.md`](docs/BENCHMARKS.md) — Measured Criterion vs Python `cleanco` v2.3 benchmarks and reproducibility guide.
 - [`docs/ROADMAP.md`](docs/ROADMAP.md) — Staged development plan.
 - [`docs/PYTHON.md`](docs/PYTHON.md) — Python bindings (`PyO3` + `Maturin`), API usage, `abi3`, and binding benchmarks.
+- [`docs/QUALITY_REPORT.md`](docs/QUALITY_REPORT.md) — Fuzzing, Proptest, concurrency, stress, coverage, mutation, and security audit results.
+- [`docs/INDEPENDENT_REVIEW.md`](docs/INDEPENDENT_REVIEW.md) — Independent adversarial review and `v0.1.1` remediation status.
 - [`docs/RELEASE.md`](docs/RELEASE.md) — Rust crate release procedure and `v0.1.0` release notes.
 - [`docs/PYPI_RELEASE.md`](docs/PYPI_RELEASE.md) — PyPI release procedure and `python-v0.1.0` release notes.
 

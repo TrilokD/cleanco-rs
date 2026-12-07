@@ -74,7 +74,8 @@ From `cleanco/clean.py` (internal/extended helpers also useful in Rust API):
 1. **Connector Punctuation (`Pc`) in `strip_tail`**:
    - Python's `re.UNICODE` `\w` matches `L*`, `N*`, and `U+005F` (`_`), and does not match the other 9 `Pc` characters (`U+203F`, `U+FF3F`, etc.). `cleanco-rs` matches this via `WORD_RANGES_15_1`.
 2. **Unicode 15.1.0 Lookup Tables ([`src/unicode_15_1.rs`](../src/unicode_15_1.rs))**:
-   - `CASEFOLD_15_1` (1,530 entries), `MN_RANGES_15_1` (346 ranges), `WORD_RANGES_15_1` (749 ranges), and `NFKD_OVERRIDES_15_1` (125 entries where `unicode-normalization 0.1.26` Unicode 16.0 differs from Unicode 15.1.0) are generated from Python 3.13 (`unicodedata.unidata_version == "15.1.0"`).
+   - `CASEFOLD_15_1` (1,530 entries), `MN_RANGES_15_1` (346 ranges), `WORD_RANGES_15_1` (749 ranges), and `NFKD_OVERRIDES_15_1` (125 entries where `unicode-normalization =0.1.26` Unicode 16.0 differs from Unicode 15.1.0) are generated from Python 3.13 (`unicodedata.unidata_version == "15.1.0"`).
+   - `Cargo.toml` pins `unicode-normalization = "=0.1.26"` intentionally. To upgrade `unicode-normalization` in the future, re-run the exhaustive 1,112,064-codepoint NFKD audit against Python 3.13 (Unicode 15.1.0), update `NFKD_16_0_DELTA_CPS` in `scripts/export_unicode_15_1.py` with any new deltas, and regenerate `src/unicode_15_1.rs`.
    - Python `str.split()` whitespace (`is_whitespace()` plus `U+001C..=U+001F`) is matched exactly.
 3. **Measured Audit Scope & Limitations**:
    - Verified against Python 3.13 / `cleanco` v2.3 across all **1,112,064** non-surrogate single Unicode scalar values (`remove_accents`, `strip_tail` `\w`, and `str.split()` whitespace), **16** canonical combining-mark reordering sequences, and **10,673** differential fixtures (**2,022** normalization, **6,066** `basename`, **2,585** `matches`, plus **321** prepared terms, **203** `typesources`, and **417** `countrysources`) with **0** discrepancies.

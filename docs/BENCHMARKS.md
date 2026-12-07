@@ -13,7 +13,7 @@ All benchmarks below were measured on identical inputs and datasets against pinn
 ## Methodology
 
 - **Native Rust vs Future Python Bindings:** All Rust numbers below measure direct **native Rust** library calls. They do **not** represent performance of future Python bindings (e.g., PyO3), which would add FFI boundary and string-marshaling overhead.
-- **Rust (`cleanco-rs`):** Measured with Criterion `0.7.0` (`cargo bench --locked`) using 100 samples per benchmark after 3.0s warmup (point estimates shown are Criterion's median/mean estimates). Pre-optimization Stage 4 (`4ef8520`) was measured in a detached Git worktree with `cargo bench --bench cleanco_bench -- --quick`.
+- **Harness differences:** Rust uses Criterion (`0.7.0`, statistical sampling over 100 samples after 3.0s warmup), whereas Python uses `time.perf_counter_ns()` (10 rounds × 10,000 iterations for single-name latency; 7 rounds for batch throughput). Both measure steady-state in-process execution on identical inputs; `cleanco-rs` `v0.1.1` post-remediation quick Criterion check (`--quick`) confirmed `batch_basename_2022` at `1.340 ms` (`1.511 Melem/s`), `remove_accents_ascii` at `34.3 ns`, and `matches_countrysources` at `637.9 ns`.
 - **Python (`cleanco` v2.3):** Measured with [`scripts/bench_python.py`](../scripts/bench_python.py) using `time.perf_counter_ns()` (500 warmup calls, 10 rounds × 10,000 iterations for single-name latency; 7 rounds for batch throughput).
 - **Batch dataset:** All **2,022** strings from [`tests/fixtures/normalization.json`](../tests/fixtures/normalization.json) (comprising SEC `companies.csv` entries, all 321 unique legal terms, `NON_NFKD_MAP` keys, and Unicode/whitespace edge cases).
 

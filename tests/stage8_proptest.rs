@@ -18,8 +18,16 @@ fn arb_clean_options() -> impl Strategy<Value = CleanOptions> {
 }
 
 fn arb_malformed_terms() -> impl Strategy<Value = Vec<(usize, Vec<String>)>> {
+    let term_size = prop_oneof![
+        any::<usize>(),
+        Just(0usize),
+        Just(1usize),
+        Just(usize::MAX),
+        Just(usize::MAX - 1),
+        0usize..=8,
+    ];
     prop::collection::vec(
-        (0usize..=5, prop::collection::vec("\\PC{0,16}", 0..=4)),
+        (term_size, prop::collection::vec("\\PC{0,16}", 0..=4)),
         0..=12,
     )
 }

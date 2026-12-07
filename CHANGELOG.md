@@ -7,6 +7,18 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.1.1] - 2026-12-07
+
+### Fixed
+- **R-01 (`High`):** Fixed integer overflow (`termsize + 1`) in `custom_basename` (`middle: true`) when `termsize == usize::MAX` ([`src/clean.rs`](src/clean.rs)), validating `termsize == termparts.len()` and using `saturating_sub` / `checked_add`.
+- **R-02 (`Medium`):** Fixed canonical combining-mark reordering in `remove_accents` when `NFKD_OVERRIDES_15_1` characters are present ([`src/clean.rs`](src/clean.rs)), splitting only at override boundaries so non-override segments run whole-slice `.nfkd()`.
+- **R-03 (`Medium`):** Pinned `unicode-normalization = "=0.1.26"` in [`Cargo.toml`](Cargo.toml) to prevent downstream Unicode 17.0+ NFKD drift.
+
+### Changed
+- **R-04 (`Low`):** Updated [`examples/stress_audit.rs`](examples/stress_audit.rs) to cycle over the diverse 2,025-entry `tests/fixtures/normalization.json` corpus and documented Rust vs Python timing harness differences in [`docs/BENCHMARKS.md`](docs/BENCHMARKS.md).
+- **R-05 (`Low`):** Switched Linux ARM64 wheel CI ([`.github/workflows/wheels.yml`](.github/workflows/wheels.yml)) to native `ubuntu-24.04-arm` (`test: true`) and explicitly documented `macOS Intel (x86_64)` as build-only.
+- Bumped both Rust and Python package versions to `0.1.1` (prepared for release; not yet published).
+
 ## [python-v0.1.0] - 2026-12-07
 
 ### Added

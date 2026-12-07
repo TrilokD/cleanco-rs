@@ -4,7 +4,7 @@ build-backend = "maturin"
 
 [project]
 name = "cleanco-rs"
-version = "0.1.0"
+version = "0.1.1"
 description = "Unofficial, compatibility-first, native Rust port of Cleanco v2.3"
 readme = "README.md"
 requires-python = ">=3.10"

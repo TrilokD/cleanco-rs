@@ -40,7 +40,7 @@ fn differential_normalization_and_stripping_match_python_v2_3() {
     let fixture: Vec<(String, String, String, String)> =
         serde_json::from_str(include_str!("fixtures/normalization.json"))
             .expect("valid normalization.json");
-    assert_eq!(fixture.len(), 2022);
+    assert_eq!(fixture.len(), 2025);
 
     for (input, expected_norm, expected_punct, expected_tail) in &fixture {
         let actual_norm = normalized(input);
@@ -121,5 +121,14 @@ fn edge_cases_empty_whitespace_punctuation_and_unicode_15_1() {
     assert_eq!(
         normalized("\u{0915}\u{093c}\u{094d}\u{0937}"),
         "\u{0915}\u{0937}"
+    );
+    // R-02 regression: NFKD override char followed by non-Mn combining marks (ccc 226 then 224)
+    assert_eq!(
+        normalized("\u{0558}\u{1D16D}\u{302E}"),
+        "\u{0558}\u{302E}\u{1D16D}"
+    );
+    assert_eq!(
+        normalized("\u{209d}\u{1D16D}\u{302E}\u{a7f1}"),
+        "\u{209d}\u{302E}\u{1D16D}\u{a7f1}"
     );
 }

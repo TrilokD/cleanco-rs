@@ -83,6 +83,9 @@ def collect_test_inputs(upstream_dir: pathlib.Path, clean_mod) -> list[str]:
         "\u1c90\u1c91\u1c92",
         "Acme\u001cOy\u001dAb\u001eGmbH\u001f",
         "\u0558\u209d\ua7f1",
+        "\u0558\U0001d16d\u302e",
+        "\u209d\U0001d16d\u302e\ua7f1",
+        "\u0558a\u0323\u0302 \u0915\u093c\u094d\u0937 \u0142\u0301",
     ]
 
     from cleanco.non_nfkd_map import NON_NFKD_MAP

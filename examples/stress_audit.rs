@@ -3,17 +3,16 @@ use std::time::Instant;
 
 use cleanco_rs::{CleanOptions, basename, basename_with, countrysources, matches, typesources};
 
+fn load_diverse_inputs() -> Vec<String> {
+    let rows: Vec<(String, String, String, String)> =
+        serde_json::from_str(include_str!("../tests/fixtures/normalization.json"))
+            .expect("valid normalization.json");
+    rows.into_iter().map(|(s, _, _, _)| s).collect()
+}
+
 fn main() {
-    let seed_names = [
-        "Some Big Pharma, LLC",
-        "Hello World Oy",
-        "Łoś spółka z o.o.",
-        "Säätämö Straße GmbH & Co. KG!",
-        "MyCompany Ltd",
-        "ОАО Новороссийский морской торговый порт",
-        "Acme Pty. Ltd. Inc.",
-        "Unmatched Global Holdings",
-    ];
+    let seed_names = load_diverse_inputs();
+    println!("stress_diverse_corpus_len={}", seed_names.len());
 
     let ts = typesources();
     let cs = countrysources();
@@ -21,7 +20,7 @@ fn main() {
     for count in [10_000usize, 100_000, 1_000_000, 10_000_000] {
         let t0 = Instant::now();
         for i in 0..count {
-            let s = seed_names[i % seed_names.len()];
+            let s = &seed_names[i % seed_names.len()];
             black_box(basename(black_box(s)));
         }
         let elapsed = t0.elapsed();
@@ -36,7 +35,7 @@ fn main() {
     for count in [10_000usize, 100_000, 1_000_000] {
         let t0 = Instant::now();
         for i in 0..count {
-            let s = seed_names[i % seed_names.len()];
+            let s = &seed_names[i % seed_names.len()];
             black_box(matches(black_box(s), ts));
             black_box(matches(black_box(s), cs));
         }
@@ -49,7 +48,6 @@ fn main() {
         );
     }
 
-    // 1 MiB individual inputs
     let mut big_ascii = "Acme ".repeat(209_700);
     big_ascii.push_str("GmbH & Co. KG!!!");
     let t0 = Instant::now();

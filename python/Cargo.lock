@@ -4,14 +4,14 @@ version = 4
 
 [[package]]
 name = "cleanco-rs"
-version = "0.1.0"
+version = "0.1.1"
 dependencies = [
  "unicode-normalization",
 ]
 
 [[package]]
 name = "cleanco-rs-py"
-version = "0.1.0"
+version = "0.1.1"
 dependencies = [
  "cleanco-rs",
  "pyo3",

@@ -1,7 +1,7 @@
 # Quality, Security & Reliability Audit Report — `cleanco-rs` (`v0.1.0`)
 
 **Audit Date:** 2026-12-07  
-**Target Crate:** `cleanco-rs` `v0.1.0` (published on [crates.io](https://crates.io/crates/cleanco-rs) and [PyPI](https://pypi.org/project/cleanco-rs/0.1.0/))  
+**Target Crate:** `cleanco-rs` `v0.1.1` (remediation of `v0.1.0` independent review findings; `v0.1.0` published on [crates.io](https://crates.io/crates/cleanco-rs) and [PyPI](https://pypi.org/project/cleanco-rs/0.1.0/))  
 **Pinned Reference:** Python [`cleanco`](https://github.com/psolin/cleanco) v2.3 (`6567188f77e979edc2ea627b04d339144c9c02ae`) on Python 3.13.14 / Unicode 15.1.0  
 **Host Environment:** Windows 11 (`rustc 1.100.0`, `rustc 1.85.0`) + WSL 2 `FedoraLinux-42` (`rustc 1.102.0-nightly`, `gcc`/`g++`), AMD Ryzen AI 9 HX 370 (12 cores / 24 threads), 32 GiB RAM.
 
@@ -24,11 +24,11 @@ No panics, memory safety violations (`#![forbid(unsafe_code)]`), security adviso
 
 | Target | Executions | Duration | Crashes / Panics / Timeouts |
 | --- | ---: | ---: | --- |
-| `fuzz_basename` | **242,296** | 11s | **0** |
-| `fuzz_custom_basename` | **408,562** | 11s | **0** |
-| `fuzz_matches` | **279,278** | 11s | **0** |
-| `fuzz_normalize` | **310,429** | 11s | **0** |
-| **Total** | **1,240,565** | **44s** | **0** |
+| `fuzz_basename` | **1,471,953** | 121s | **0** |
+| `fuzz_custom_basename` | **1,803,916** | 121s | **0** |
+| `fuzz_matches` | **1,099,095** | 121s | **0** |
+| `fuzz_normalize` | **999,702** | 121s | **0** |
+| **Total** | **5,374,666** | **484s** | **0** |
 
 ---
 
@@ -63,18 +63,18 @@ Executed in release mode via [`examples/stress_audit.rs`](../examples/stress_aud
 
 | Workload | Scale / Size | Elapsed | Throughput |
 | --- | ---: | ---: | ---: |
-| `basename` batch | 10,000 | 10.49 ms | 953,307 elem/s |
-| `basename` batch | 100,000 | 98.04 ms | 1,019,995 elem/s |
-| `basename` batch | 1,000,000 | 967.23 ms | 1,033,883 elem/s |
-| `basename` batch | 10,000,000 | 9,616.65 ms | 1,039,863 elem/s |
-| `matches` (`typesources` + `countrysources`) | 10,000 (20k calls) | 22.93 ms | 872,323 calls/s |
-| `matches` (`typesources` + `countrysources`) | 100,000 (200k calls) | 223.14 ms | 896,286 calls/s |
-| `matches` (`typesources` + `countrysources`) | 1,000,000 (2M calls) | 2,194.00 ms | 911,577 calls/s |
-| Single 1 MiB ASCII input | 1,048,516 bytes | 12.99 ms | — |
-| Single 1 MiB Unicode input | 1,170,000 bytes | 51.02 ms | — |
-| Single 1 MiB repeated `"Oy "` terms | 1,048,575 bytes | 127.70 ms | — |
+| `basename` batch (2,025 diverse inputs) | 10,000 | 7.12 ms | 1,404,297 elem/s |
+| `basename` batch (2,025 diverse inputs) | 100,000 | 64.81 ms | 1,543,069 elem/s |
+| `basename` batch (2,025 diverse inputs) | 1,000,000 | 632.32 ms | 1,581,468 elem/s |
+| `basename` batch (2,025 diverse inputs) | 10,000,000 | 6,384.21 ms | 1,566,363 elem/s |
+| `matches` (`typesources` + `countrysources`) | 10,000 (20k calls) | 12.43 ms | 1,608,713 calls/s |
+| `matches` (`typesources` + `countrysources`) | 100,000 (200k calls) | 122.20 ms | 1,636,663 calls/s |
+| `matches` (`typesources` + `countrysources`) | 1,000,000 (2M calls) | 1,193.66 ms | 1,675,519 calls/s |
+| Single 1 MiB ASCII input | 1,048,516 bytes | 11.69 ms | — |
+| Single 1 MiB Unicode input | 1,170,000 bytes | 51.17 ms | — |
+| Single 1 MiB repeated `"Oy "` terms | 1,048,575 bytes | 121.58 ms | — |
 
-- **Peak Working Set:** **32.51 MiB** (`34,086,912` bytes) across the entire stress run.
+- **Peak Working Set:** **32.66 MiB** (`34,242,560` bytes) across the entire stress run.
 - **Scaling:** Linear `O(N)` scaling from `10k` to `10M` names with no throughput degradation or memory growth.
 
 ---
@@ -88,16 +88,16 @@ Generated data tables (`termdata.rs` and the static slices in `unicode_15_1.rs`)
 | File | Regions | Functions | Lines |
 | --- | ---: | ---: | ---: |
 | `src/classify.rs` | **100.00%** (64/64) | **100.00%** (14/14) | **100.00%** (61/61) |
-| `src/clean.rs` | **98.06%** (202/206) | **100.00%** (30/30) | **97.85%** (182/186) |
+| `src/clean.rs` | **98.63%** (216/219) | **100.00%** (31/31) | **98.50%** (197/200) |
 | `src/unicode_15_1.rs` (lookup helpers) | **100.00%** (28/28) | **100.00%** (8/8) | **100.00%** (26/26) |
-| **Total (handwritten logic)** | **98.66%** (294/298) | **100.00%** (52/52) | **98.53%** (269/273) |
+| **Total (handwritten logic)** | **99.04%** (308/311) | **100.00%** (53/53) | **98.95%** (284/287) |
 
 ### Mutation Testing (`cargo mutants --file src/clean.rs --file src/classify.rs`)
 
-- **Mutants tested:** **139** (`126` caught, `12` missed, `1` unviable) -> **91.3% mutation score** (`126 / 138` viable).
-- **Analysis of the 12 missed mutants:**
-  - `src/classify.rs` (6 mutants on the `TYPE_SOURCES` / `COUNTRY_SOURCES` pointer fast path): **Added regression tests** in [`tests/stage3_classify.rs`](../tests/stage3_classify.rs) with custom slices of exact length `203` and `417` to catch `!=` / `||` pointer-check mutations; remaining fallback-only mutations are equivalent for correctness.
-  - `src/clean.rs` (1 mutant deleting `!` in `remove_accents` NFKD fast path; 5 mutants in `custom_basename` bounds checks): All 6 are **equivalent mutants** due to defensive bounds checks (`nnparts.get(...)`, `nparts.drain(i..i)`, and `nnparts[1..1]` being empty when `len == 2`).
+- **Mutants tested:** **138** (`128` caught, `9` missed, `1` unviable) -> **93.4% mutation score** (`128 / 137` viable).
+- **Analysis of the 9 missed mutants:**
+  - `src/classify.rs` (2 fallback-only pointer-check mutations): Equivalent for correctness.
+  - `src/clean.rs` (2 empty-slice `"".nfkd()` no-ops at `120, 127` and 5 defensive bounds checks at `282, 290, 297, 304`): Equivalent mutants.
 
 ---
 

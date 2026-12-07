@@ -1,6 +1,6 @@
 [package]
 name = "cleanco-rs"
-version = "0.1.0"
+version = "0.1.1"
 edition = "2024"
 rust-version = "1.85"
 license = "MIT"
@@ -13,7 +13,7 @@ categories = ["text-processing"]
 exclude = [".github/", ".gitattributes", "deny.toml", "examples/", "fuzz/", "python/", "scripts/"]
 
 [dependencies]
-unicode-normalization = "0.1.26"
+unicode-normalization = "=0.1.26"
 
 [dev-dependencies]
 criterion = { version = "0.7.0", default-features = false, features = ["cargo_bench_support"] }

@@ -17,7 +17,7 @@ __all__ = [
     "countrysources",
     "matches",
 ]
-__version__ = "0.1.0"
+__version__ = "0.1.1"
 
 
 def prepare_default_terms() -> list[tuple[int, list[str]]]:

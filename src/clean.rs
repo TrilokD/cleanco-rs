@@ -69,6 +69,21 @@ pub(crate) fn split_python_whitespace(s: &str) -> impl Iterator<Item = &str> {
         .filter(|part| !part.is_empty())
 }
 
+fn push_nfkd_filtered<I>(chars: I, out: &mut String)
+where
+    I: Iterator<Item = char>,
+{
+    for nc in chars {
+        if !is_mn(nc) {
+            if let Some(mapped) = lookup_non_nfkd(nc) {
+                out.push_str(mapped);
+            } else {
+                out.push(nc);
+            }
+        }
+    }
+}
+
 /// Perform caseless Unicode normalization and accent/non-NFKD removal,
 /// matching `cleanco.clean.remove_accents` on Python 3.13 / Unicode 15.1.0:
 /// `casefold` -> `NFKD` -> filter out `Mn` -> `NON_NFKD_MAP`.
@@ -91,40 +106,26 @@ pub fn remove_accents(text: &str) -> String {
 
     let mut out = String::with_capacity(folded.len());
     if !folded.chars().any(|c| nfkd_override(c).is_some()) {
-        for nc in folded.nfkd() {
-            if !is_mn(nc) {
-                if let Some(mapped) = lookup_non_nfkd(nc) {
-                    out.push_str(mapped);
-                } else {
-                    out.push(nc);
-                }
-            }
-        }
+        push_nfkd_filtered(folded.nfkd(), &mut out);
         return out;
     }
 
-    for c in folded.chars() {
+    // All 125 `NFKD_OVERRIDES_15_1` characters have `ccc == 0` (starters) in
+    // Unicode 15.1.0, so splitting only at override boundaries preserves full
+    // cross-character canonical combining-mark reordering on every non-override
+    // segment.
+    let mut seg_start = 0;
+    for (idx, c) in folded.char_indices() {
         if let Some(override_str) = nfkd_override(c) {
-            for nc in override_str.chars() {
-                if !is_mn(nc) {
-                    if let Some(mapped) = lookup_non_nfkd(nc) {
-                        out.push_str(mapped);
-                    } else {
-                        out.push(nc);
-                    }
-                }
+            if seg_start < idx {
+                push_nfkd_filtered(folded[seg_start..idx].nfkd(), &mut out);
             }
-        } else {
-            for nc in c.nfkd() {
-                if !is_mn(nc) {
-                    if let Some(mapped) = lookup_non_nfkd(nc) {
-                        out.push_str(mapped);
-                    } else {
-                        out.push(nc);
-                    }
-                }
-            }
+            push_nfkd_filtered(override_str.chars(), &mut out);
+            seg_start = idx + c.len_utf8();
         }
+    }
+    if seg_start < folded.len() {
+        push_nfkd_filtered(folded[seg_start..].nfkd(), &mut out);
     }
     out
 }
@@ -239,8 +240,11 @@ pub fn custom_basename(
     if options.suffix {
         for (termsize, termparts) in terms {
             let termsize = *termsize;
+            if termsize != termparts.len() {
+                continue;
+            }
             if termsize == 0 {
-                if nnparts.is_empty() && termparts.is_empty() {
+                if nnparts.is_empty() {
                     nnparts.clear();
                     nparts.clear();
                 }
@@ -256,6 +260,9 @@ pub fn custom_basename(
     if options.prefix {
         for (termsize, termparts) in terms {
             let termsize = *termsize;
+            if termsize != termparts.len() {
+                continue;
+            }
             if nnparts.len() >= termsize && slices_eq(&nnparts[..termsize], termparts) {
                 nnparts.drain(..termsize);
                 let n_end = termsize.min(nparts.len());
@@ -267,22 +274,27 @@ pub fn custom_basename(
     if options.middle {
         for (termsize, termparts) in terms {
             let termsize = *termsize;
+            if termsize != termparts.len() {
+                continue;
+            }
             if termsize > 1 {
-                if nnsize > termsize + 1 {
+                if nnsize.saturating_sub(termsize) > 1 {
                     for i in 0..=(nnsize - termsize) {
-                        if nnparts
-                            .get(i..i + termsize)
-                            .is_some_and(|slice| slices_eq(slice, termparts))
-                        {
-                            nnparts.drain(i..i + termsize);
-                            let n_end = (i + termsize).min(nparts.len());
-                            if i < n_end {
-                                nparts.drain(i..n_end);
+                        if let Some(end) = i.checked_add(termsize) {
+                            if nnparts
+                                .get(i..end)
+                                .is_some_and(|slice| slices_eq(slice, termparts))
+                            {
+                                nnparts.drain(i..end);
+                                let n_end = end.min(nparts.len());
+                                if i < n_end {
+                                    nparts.drain(i..n_end);
+                                }
                             }
                         }
                     }
                 }
-            } else if termsize == 1 && termparts.len() == 1 && nnparts.len() > 2 {
+            } else if termsize == 1 && nnparts.len() > 2 {
                 let target = &termparts[0];
                 if let Some(idx) = nnparts[1..nnparts.len() - 1]
                     .iter()

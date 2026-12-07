@@ -17,7 +17,7 @@
 - **Justification:** Python 3.9 reached end-of-life in October 2025. Targeting `abi3-py310` drops EOL Python 3.9 while allowing a **single** wheel per OS/architecture to target Python 3.10, 3.11, 3.12, 3.13, and newer CPython releases without building separate wheels per minor Python version.
 - **Actually tested vs `abi3` target:**
   - **Tested locally (Windows `x86_64`):** **Python 3.10.0** (exact minimum supported version, both wheel and standalone `sdist` outside the repository) and **Python 3.13.14** (wheel + upstream `test_cleanname.py`).
-  - **CI matrix ([`.github/workflows/wheels.yml`](../.github/workflows/wheels.yml)):** Builds and tests on Python `3.10` and `3.13` across Windows `x86_64`, Linux `x86_64`, and macOS Apple Silicon (`arm64`), and builds wheels for Linux `ARM64` and macOS Intel (`x86_64`). Compatibility on other Python minor versions (`3.11`, `3.12`, `3.14+`) relies on CPython's `abi3` stable ABI guarantee.
+  - **CI matrix ([`.github/workflows/wheels.yml`](../.github/workflows/wheels.yml)):** Builds and tests natively on Python `3.10` and `3.13` across Windows `x86_64`, Linux `x86_64`, Linux `ARM64` (`ubuntu-24.04-arm`), and macOS Apple Silicon (`arm64`), and cross-compiles `macOS Intel (x86_64)` as build-only (`test: false`). Compatibility on untested minor versions (`3.11`, `3.12`, `3.14+`) relies on CPython's `abi3` stable ABI guarantee.
 
 ## Installation
 

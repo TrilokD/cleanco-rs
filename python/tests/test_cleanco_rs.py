@@ -95,6 +95,21 @@ def test_custom_basename_and_kwargs() -> None:
         == "Acme"
     )
     assert cleanco_rs.basename("Acme Foo Bar", terms=terms) == "Acme"
+    # R-01 regression: usize::MAX and malformed terms from Python must not panic or hang
+    usize_max = (1 << 64) - 1
+    malformed = [(usize_max, ["acme"]), (usize_max - 1, ["a", "b"]), (0, []), (1, [])]
+    assert (
+        cleanco_rs.custom_basename(
+            "Acme Holdings Ltd", malformed, suffix=False, prefix=False, middle=True
+        )
+        == "Acme Holdings Ltd"
+    )
+    assert (
+        cleanco_rs.basename(
+            "Acme Holdings Ltd", terms=malformed, suffix=False, prefix=False, middle=True
+        )
+        == "Acme Holdings Ltd"
+    )
 
 
 def test_differential_basename_fixtures() -> None:

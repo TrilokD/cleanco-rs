@@ -2,12 +2,13 @@
 
 [![CI](https://github.com/TrilokD/cleanco-rs/actions/workflows/ci.yml/badge.svg)](https://github.com/TrilokD/cleanco-rs/actions/workflows/ci.yml)
 [![Crates.io](https://img.shields.io/crates/v/cleanco-rs.svg)](https://crates.io/crates/cleanco-rs)
+[![PyPI](https://img.shields.io/pypi/v/cleanco-rs.svg)](https://pypi.org/project/cleanco-rs/0.1.0/)
 [![Docs.rs](https://docs.rs/cleanco-rs/badge.svg)](https://docs.rs/cleanco-rs)
 [![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
 
-An unofficial, compatibility-first, native Rust port of the Python [`cleanco`](https://github.com/psolin/cleanco) library for cleaning and classifying organization/company names.
+An unofficial, compatibility-first, native Rust port of the Python [`cleanco`](https://github.com/psolin/cleanco) library for cleaning and classifying organization/company names, with Rust-backed Python bindings.
 
-> **Disclaimer:** `cleanco-rs` is an **unofficial** port and is not affiliated with or endorsed by the upstream `cleanco` authors. `v0.1.0` is prepared for initial release (not yet published to crates.io).
+> **Disclaimer:** `cleanco-rs` is an **unofficial** port and is not affiliated with or endorsed by the upstream `cleanco` authors. Both the native Rust crate ([crates.io](https://crates.io/crates/cleanco-rs)) and Python package ([PyPI](https://pypi.org/project/cleanco-rs/0.1.0/)) are published at `v0.1.0`.
 
 ## Target Compatibility & Scope
 
@@ -25,12 +26,31 @@ An unofficial, compatibility-first, native Rust port of the Python [`cleanco`](h
 
 ## Installation
 
+### Rust
+
 Add `cleanco-rs` to your `Cargo.toml`:
 
 ```toml
 [dependencies]
 cleanco-rs = "0.1.0"
 ```
+
+### Python (`>= 3.10`)
+
+Install from [PyPI](https://pypi.org/project/cleanco-rs/0.1.0/):
+
+```sh
+pip install cleanco-rs
+```
+
+```python
+from cleanco_rs import basename, matches, typesources
+
+assert basename("Some Big Pharma, LLC") == "Some Big Pharma"
+assert matches("Some Big Pharma, LLC", typesources()) == ["Limited Liability Company"]
+```
+
+See [`docs/PYTHON.md`](docs/PYTHON.md) for full Python API usage and PyO3 binding benchmarks.
 
 ## Usage
 
@@ -108,7 +128,8 @@ Measured on AMD Ryzen AI 9 HX 370 (Windows, `rustc 1.100.0`, `Python 3.13.14`) u
 - [`docs/BENCHMARKS.md`](docs/BENCHMARKS.md) — Measured Criterion vs Python `cleanco` v2.3 benchmarks and reproducibility guide.
 - [`docs/ROADMAP.md`](docs/ROADMAP.md) — Staged development plan.
 - [`docs/PYTHON.md`](docs/PYTHON.md) — Python bindings (`PyO3` + `Maturin`), API usage, `abi3`, and binding benchmarks.
-- [`docs/RELEASE.md`](docs/RELEASE.md) — Manual release procedure and `v0.1.0` release notes.
+- [`docs/RELEASE.md`](docs/RELEASE.md) — Rust crate release procedure and `v0.1.0` release notes.
+- [`docs/PYPI_RELEASE.md`](docs/PYPI_RELEASE.md) — PyPI release procedure and `python-v0.1.0` release notes.
 
 ## Upstream Attribution & License
 

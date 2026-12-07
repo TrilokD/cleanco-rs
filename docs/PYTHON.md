@@ -21,7 +21,7 @@
 
 ## Installation
 
-Once published to PyPI:
+Install from [PyPI](https://pypi.org/project/cleanco-rs/0.1.0/):
 
 ```sh
 pip install cleanco-rs

@@ -1,5 +1,7 @@
 # Roadmap — `cleanco-rs`
 
+All planned `v0.1.0` stages (Stages 0–7) are **complete**, and both the native Rust crate (`cleanco-rs` `v0.1.0` on crates.io) and Python package (`cleanco-rs` `0.1.0` on PyPI) are published.
+
 ## Stage 0 — Upstream Audit & Repository Initialization (Complete)
 - Verify toolchain (Rust, Cargo, Python, Git) and crate/package name availability (`cleanco-rs`).
 - Pin upstream `cleanco` v2.3 (`6567188f77e979edc2ea627b04d339144c9c02ae`) and run upstream Python tests.

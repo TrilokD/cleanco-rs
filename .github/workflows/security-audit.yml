@@ -1,0 +1,34 @@
+name: Weekly Security & License Audit
+
+on:
+  schedule:
+    - cron: "17 4 * * 1"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  audit:
+    name: Cargo Audit & Deny
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+
+      - uses: dtolnay/rust-toolchain@39008827e6b4319a349e9a42dfc90579dd25f1ca # stable
+        with:
+          toolchain: stable
+
+      - name: Install cargo-audit
+        run: cargo install --locked cargo-audit
+
+      - name: RustSec advisory audit (root Cargo.lock)
+        run: cargo audit
+
+      - name: RustSec advisory audit (python/Cargo.lock)
+        run: cargo audit --file python/Cargo.lock
+
+      - name: Cargo Deny (advisories, bans, licenses, sources)
+        uses: EmbarkStudios/cargo-deny-action@bb119f768ea239e765aeaef5769558d4f21213aa # v2
+        with:
+          command: check

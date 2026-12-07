@@ -1,0 +1,475 @@
+name: Release (Trusted Publishing)
+
+on:
+  push:
+    tags:
+      - "v*.*.*"
+  workflow_dispatch:
+    inputs:
+      version:
+        description: "Exact semantic version to validate/release (e.g. 0.1.2)"
+        required: true
+        type: string
+      target:
+        description: "Release target"
+        required: true
+        default: "all"
+        type: choice
+        options:
+          - all
+          - crates-io
+          - pypi-only
+      dry_run:
+        description: "Dry-run mode (build & validate artifacts without publishing)"
+        required: true
+        default: true
+        type: boolean
+      confirm_release:
+        description: "Explicitly authorize live publication (ignored when dry_run=true)"
+        required: true
+        default: false
+        type: boolean
+
+concurrency:
+  group: release-${{ inputs.version || github.ref_name }}
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+
+env:
+  CARGO_TERM_COLOR: always
+  RUSTDOCFLAGS: "-D warnings"
+
+jobs:
+  validate-and-test:
+    name: Validate manifests, refs & run regression suite
+    runs-on: ubuntu-latest
+    outputs:
+      version: ${{ steps.meta.outputs.version }}
+      dry_run: ${{ steps.meta.outputs.dry_run }}
+      publish_rust: ${{ steps.meta.outputs.publish_rust }}
+      publish_python: ${{ steps.meta.outputs.publish_python }}
+      testpypi_exists: ${{ steps.meta.outputs.testpypi_exists }}
+
+    steps:
+      - name: Authorize release trigger and trusted ref
+        run: |
+          if [ "${{ github.event_name }}" = "workflow_dispatch" ]; then
+            if [ "${{ inputs.dry_run }}" != "true" ]; then
+              if [ "${{ github.ref }}" != "refs/heads/main" ]; then
+                echo "Live workflow_dispatch releases are restricted to refs/heads/main (got ${{ github.ref }})."
+                exit 1
+              fi
+              if [ "${{ inputs.confirm_release }}" != "true" ]; then
+                echo "Live release not explicitly authorized (confirm_release != true)."
+                exit 1
+              fi
+            fi
+          fi
+
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+
+      - name: Resolve and validate version against all manifests
+        id: meta
+        shell: python
+        run: |
+          import os, pathlib, re, tomllib, urllib.error, urllib.request
+
+          event = "${{ github.event_name }}"
+          ref_name = "${{ github.ref_name }}"
+          if event == "push":
+              if not ref_name.startswith("v"):
+                  raise SystemExit(f"Unsupported tag format (expected vX.Y.Z): {ref_name}")
+              version = ref_name.removeprefix("v")
+              dry_run = "false"
+              target = "all"
+          else:
+              version = "${{ inputs.version }}".strip()
+              dry_run = "true" if "${{ inputs.dry_run }}" == "true" else "false"
+              target = "${{ inputs.target }}"
+
+          publish_rust = "true" if target in ("all", "crates-io") else "false"
+          publish_python = "true" if target in ("all", "pypi-only") else "false"
+
+          if not re.fullmatch(r"\d+\.\d+\.\d+(?:[-+][0-9A-Za-z.-]+)?", version):
+              raise SystemExit(f"Invalid semantic version: {version}")
+
+          root_toml = tomllib.loads(pathlib.Path("Cargo.toml").read_text("utf-8"))
+          py_cargo = tomllib.loads(pathlib.Path("python/Cargo.toml").read_text("utf-8"))
+          py_proj = tomllib.loads(pathlib.Path("python/pyproject.toml").read_text("utf-8"))
+          init_py = pathlib.Path("python/python/cleanco_rs/__init__.py").read_text("utf-8")
+          m = re.search(r'^__version__\s*=\s*"([^"]+)"', init_py, re.MULTILINE)
+          init_ver = m.group(1) if m else None
+
+          versions = {
+              "Cargo.toml": root_toml["package"]["version"],
+              "python/Cargo.toml": py_cargo["package"]["version"],
+              "python/pyproject.toml": py_proj["project"]["version"],
+              "python/python/cleanco_rs/__init__.py": init_ver,
+          }
+          for path, found in versions.items():
+              if found != version:
+                  raise SystemExit(f"Version mismatch in {path}: expected {version}, found {found}")
+
+          def exists_on_registry(url: str, label: str) -> bool:
+              req = urllib.request.Request(url, headers={"User-Agent": "cleanco-rs-release-ci/1.0"})
+              try:
+                  with urllib.request.urlopen(req, timeout=15) as resp:
+                      return resp.status == 200
+              except urllib.error.HTTPError as exc:
+                  if exc.code == 404:
+                      return False
+                  raise SystemExit(f"Registry check failed for {label}: HTTP {exc.code}")
+
+          crates_exists = exists_on_registry(f"https://crates.io/api/v1/crates/cleanco-rs/{version}", "crates.io")
+          pypi_exists = exists_on_registry(f"https://pypi.org/pypi/cleanco-rs/{version}/json", "PyPI")
+          testpypi_exists = exists_on_registry(f"https://test.pypi.org/pypi/cleanco-rs/{version}/json", "TestPyPI")
+
+          if dry_run == "false":
+              if publish_rust == "true" and crates_exists:
+                  raise SystemExit(
+                      f"Duplicate publication blocked: {version} already exists on crates.io. "
+                      "To resume a failed PyPI release, re-run with target=pypi-only."
+                  )
+              if publish_python == "true" and pypi_exists:
+                  raise SystemExit(f"Duplicate publication blocked: {version} already exists on PyPI.")
+          else:
+              print(f"Dry-run mode: crates_exists={crates_exists}, testpypi_exists={testpypi_exists}, pypi_exists={pypi_exists}")
+
+          with open(os.environ["GITHUB_OUTPUT"], "a", encoding="utf-8") as fh:
+              fh.write(f"version={version}\n")
+              fh.write(f"dry_run={dry_run}\n")
+              fh.write(f"publish_rust={publish_rust}\n")
+              fh.write(f"publish_python={publish_python}\n")
+              fh.write(f"testpypi_exists={'true' if testpypi_exists else 'false'}\n")
+
+      - uses: dtolnay/rust-toolchain@39008827e6b4319a349e9a42dfc90579dd25f1ca # stable
+        with:
+          toolchain: stable
+          components: rustfmt, clippy
+
+      - uses: dtolnay/rust-toolchain@39008827e6b4319a349e9a42dfc90579dd25f1ca # 1.85.0
+        with:
+          toolchain: "1.85.0"
+
+      - name: Format, Clippy, Tests (debug & release), MSRV, Docs & Package dry-run
+        run: |
+          cargo fmt --all -- --check
+          cargo fmt --manifest-path python/Cargo.toml -- --check
+          cargo clippy --locked --all-targets -- -D warnings
+          cargo clippy --manifest-path python/Cargo.toml --locked --all-targets -- -D warnings
+          cargo test --locked
+          cargo test --locked --release
+          cargo +1.85.0 test --locked
+          cargo doc --locked --no-deps
+          cargo package --locked
+          cargo publish --dry-run --locked
+
+  build-wheels:
+    name: Build wheel (${{ matrix.platform.name }})
+    needs: [validate-and-test]
+    if: needs.validate-and-test.outputs.publish_python == 'true'
+    runs-on: ${{ matrix.platform.os }}
+    strategy:
+      fail-fast: false
+      matrix:
+        platform:
+          - name: Windows x86_64
+            os: windows-latest
+            target: x86_64
+            test: true
+          - name: Linux x86_64
+            os: ubuntu-latest
+            target: x86_64
+            test: true
+          - name: Linux ARM64
+            os: ubuntu-24.04-arm
+            target: aarch64
+            test: true
+          - name: macOS Intel (x86_64)
+            os: macos-latest
+            target: x86_64
+            test: false
+          - name: macOS Apple Silicon (arm64)
+            os: macos-latest
+            target: aarch64
+            test: true
+
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+      - uses: actions/setup-python@ece7cb06caefa5fff74198d8649806c4678c61a1 # v6
+        with:
+          python-version: "3.13"
+
+      - name: Build wheel
+        uses: PyO3/maturin-action@e83996d129638aa358a18fbd1dfb82f0b0fb5d3b # v1
+        with:
+          working-directory: python
+          target: ${{ matrix.platform.target }}
+          args: --release --locked --out dist
+          manylinux: auto
+
+      - name: Verify built wheel on Python 3.13
+        if: matrix.platform.test
+        shell: bash
+        run: |
+          python -m venv .venv-test
+          if [ "${{ runner.os }}" = "Windows" ]; then
+            PY=".venv-test/Scripts/python.exe"
+          else
+            PY=".venv-test/bin/python"
+          fi
+          "$PY" -m pip install --upgrade pip pytest
+          "$PY" -m pip install python/dist/*.whl
+          "$PY" -m pytest -v python/tests/test_cleanco_rs.py
+
+      - uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f # v6
+        with:
+          name: python-dist-${{ matrix.platform.target }}-${{ matrix.platform.os }}
+          path: python/dist/*.whl
+          if-no-files-found: error
+
+  build-sdist:
+    name: Build source distribution
+    needs: [validate-and-test]
+    if: needs.validate-and-test.outputs.publish_python == 'true'
+    runs-on: ubuntu-latest
+
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+      - uses: actions/setup-python@ece7cb06caefa5fff74198d8649806c4678c61a1 # v6
+        with:
+          python-version: "3.13"
+      - uses: dtolnay/rust-toolchain@39008827e6b4319a349e9a42dfc90579dd25f1ca # stable
+        with:
+          toolchain: stable
+
+      - name: Build sdist
+        uses: PyO3/maturin-action@e83996d129638aa358a18fbd1dfb82f0b0fb5d3b # v1
+        with:
+          working-directory: python
+          command: sdist
+          args: --out dist
+
+      - uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f # v6
+        with:
+          name: python-dist-sdist
+          path: python/dist/*.tar.gz
+          if-no-files-found: error
+
+  verify-python-artifacts:
+    name: Validate Python artifacts & Twine check
+    needs: [validate-and-test, build-wheels, build-sdist]
+    if: needs.validate-and-test.outputs.publish_python == 'true'
+    runs-on: ubuntu-latest
+
+    steps:
+      - uses: actions/setup-python@ece7cb06caefa5fff74198d8649806c4678c61a1 # v6
+        with:
+          python-version: "3.13"
+
+      - uses: actions/download-artifact@634f93cb2916e3fdff6788551b99b062d0335ce0 # v5
+        with:
+          pattern: python-dist-*
+          path: dist
+          merge-multiple: true
+
+      - name: Reject stale, duplicate, or version-mismatched artifacts
+        shell: python
+        run: |
+          import pathlib
+
+          expected = "${{ needs.validate-and-test.outputs.version }}"
+          files = sorted(pathlib.Path("dist").iterdir())
+          wheels = [f for f in files if f.name.endswith(".whl")]
+          sdists = [f for f in files if f.name.endswith(".tar.gz")]
+          others = [f for f in files if f not in wheels and f not in sdists]
+
+          if others:
+              raise SystemExit(f"Unexpected artifacts in dist/: {[f.name for f in others]}")
+          if len(wheels) != 5 or len(sdists) != 1:
+              raise SystemExit(f"Expected 5 wheels and 1 sdist, got {len(wheels)} wheels and {len(sdists)} sdists")
+
+          names = [f.name for f in files]
+          if len(names) != len(set(names)):
+              raise SystemExit(f"Duplicate filenames detected: {names}")
+
+          expected_sdist = f"cleanco_rs-{expected}.tar.gz"
+          if sdists[0].name != expected_sdist:
+              raise SystemExit(f"Sdist version mismatch: expected {expected_sdist}, got {sdists[0].name}")
+
+          expected_prefix = f"cleanco_rs-{expected}-"
+          for w in wheels:
+              if not w.name.startswith(expected_prefix):
+                  raise SystemExit(f"Wheel version mismatch: {w.name} does not start with {expected_prefix}")
+
+      - name: Run Twine check
+        run: |
+          python -m pip install --upgrade pip twine
+          twine check --strict dist/*
+
+      - uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f # v6
+        with:
+          name: verified-python-dist
+          path: dist/*
+          if-no-files-found: error
+
+  publish-crates-io:
+    name: Publish to crates.io (OIDC)
+    needs: [validate-and-test]
+    if: >-
+      needs.validate-and-test.outputs.dry_run == 'false' &&
+      needs.validate-and-test.outputs.publish_rust == 'true' &&
+      (github.event_name == 'push' || (github.ref == 'refs/heads/main' && inputs.confirm_release))
+    runs-on: ubuntu-latest
+    environment: crates-io
+    permissions:
+      contents: read
+      id-token: write
+
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+      - uses: dtolnay/rust-toolchain@39008827e6b4319a349e9a42dfc90579dd25f1ca # stable
+        with:
+          toolchain: stable
+
+      - name: Authenticate via crates.io Trusted Publishing
+        id: auth
+        uses: rust-lang/crates-io-auth-action@3268eb413133e2960fa4ae0e963ca76380c54cd9 # v1
+
+      - name: Publish crate
+        env:
+          CARGO_REGISTRY_TOKEN: ${{ steps.auth.outputs.token }}
+        run: cargo publish --locked
+
+      - name: Verify crate availability on crates.io
+        shell: python
+        run: |
+          import time, urllib.error, urllib.request
+          version = "${{ needs.validate-and-test.outputs.version }}"
+          url = f"https://crates.io/api/v1/crates/cleanco-rs/{version}"
+          for _ in range(12):
+              try:
+                  req = urllib.request.Request(url, headers={"User-Agent": "cleanco-rs-release-ci/1.0"})
+                  with urllib.request.urlopen(req, timeout=15) as resp:
+                      if resp.status == 200:
+                          print(f"Verified {url}")
+                          raise SystemExit(0)
+              except urllib.error.HTTPError:
+                  pass
+              time.sleep(10)
+          raise SystemExit(f"Timed out waiting for {url}")
+
+  publish-testpypi:
+    name: Publish to TestPyPI (OIDC)
+    needs: [validate-and-test, verify-python-artifacts]
+    if: >-
+      needs.validate-and-test.outputs.dry_run == 'false' &&
+      needs.validate-and-test.outputs.publish_python == 'true' &&
+      needs.validate-and-test.outputs.testpypi_exists == 'false' &&
+      (github.event_name == 'push' || (github.ref == 'refs/heads/main' && inputs.confirm_release))
+    runs-on: ubuntu-latest
+    environment: testpypi
+    permissions:
+      contents: read
+      id-token: write
+
+    steps:
+      - uses: actions/download-artifact@634f93cb2916e3fdff6788551b99b062d0335ce0 # v5
+        with:
+          name: verified-python-dist
+          path: dist
+
+      - name: Publish to TestPyPI
+        uses: pypa/gh-action-pypi-publish@7245906fb61fa33a13554f9d5fb856fe61758086 # release/v1
+        with:
+          repository-url: https://test.pypi.org/legacy/
+          packages-dir: dist
+          skip-existing: false
+
+  verify-testpypi-install:
+    name: Verify TestPyPI installation
+    needs: [validate-and-test, publish-testpypi]
+    if: >-
+      always() &&
+      needs.validate-and-test.result == 'success' &&
+      needs.validate-and-test.outputs.dry_run == 'false' &&
+      needs.validate-and-test.outputs.publish_python == 'true' &&
+      (needs.publish-testpypi.result == 'success' || (needs.publish-testpypi.result == 'skipped' && needs.validate-and-test.outputs.testpypi_exists == 'true'))
+    runs-on: ubuntu-latest
+
+    steps:
+      - uses: actions/setup-python@ece7cb06caefa5fff74198d8649806c4678c61a1 # v6
+        with:
+          python-version: "3.13"
+
+      - name: Install from TestPyPI and smoke test
+        shell: bash
+        run: |
+          VERSION="${{ needs.validate-and-test.outputs.version }}"
+          python -m venv .venv-testpypi
+          for attempt in $(seq 1 12); do
+            if .venv-testpypi/bin/pip install --no-cache-dir --index-url https://test.pypi.org/simple/ "cleanco-rs==${VERSION}"; then
+              break
+            fi
+            if [ "$attempt" -eq 12 ]; then
+              exit 1
+            fi
+            sleep 10
+          done
+          .venv-testpypi/bin/python -c "import cleanco_rs; assert cleanco_rs.__version__ == '${VERSION}'; assert cleanco_rs.basename('Some Big Pharma, LLC') == 'Some Big Pharma'"
+
+  publish-pypi:
+    name: Publish to PyPI (OIDC)
+    needs: [validate-and-test, verify-testpypi-install]
+    if: >-
+      needs.validate-and-test.outputs.dry_run == 'false' &&
+      needs.validate-and-test.outputs.publish_python == 'true' &&
+      (github.event_name == 'push' || (github.ref == 'refs/heads/main' && inputs.confirm_release))
+    runs-on: ubuntu-latest
+    environment: pypi
+    permissions:
+      contents: read
+      id-token: write
+
+    steps:
+      - uses: actions/download-artifact@634f93cb2916e3fdff6788551b99b062d0335ce0 # v5
+        with:
+          name: verified-python-dist
+          path: dist
+
+      - name: Publish to PyPI
+        uses: pypa/gh-action-pypi-publish@7245906fb61fa33a13554f9d5fb856fe61758086 # release/v1
+        with:
+          packages-dir: dist
+          skip-existing: false
+
+  verify-pypi-install:
+    name: Verify PyPI availability & installation
+    needs: [validate-and-test, publish-pypi]
+    if: >-
+      needs.validate-and-test.outputs.dry_run == 'false' &&
+      needs.validate-and-test.outputs.publish_python == 'true'
+    runs-on: ubuntu-latest
+
+    steps:
+      - uses: actions/setup-python@ece7cb06caefa5fff74198d8649806c4678c61a1 # v6
+        with:
+          python-version: "3.13"
+
+      - name: Install from PyPI and smoke test
+        shell: bash
+        run: |
+          VERSION="${{ needs.validate-and-test.outputs.version }}"
+          python -m venv .venv-pypi
+          for attempt in $(seq 1 12); do
+            if .venv-pypi/bin/pip install --no-cache-dir "cleanco-rs==${VERSION}"; then
+              break
+            fi
+            if [ "$attempt" -eq 12 ]; then
+              exit 1
+            fi
+            sleep 10
+          done
+          .venv-pypi/bin/python -c "import cleanco_rs; assert cleanco_rs.__version__ == '${VERSION}'; assert cleanco_rs.basename('Some Big Pharma, LLC') == 'Some Big Pharma'; assert cleanco_rs.matches('Some Big Pharma, LLC', cleanco_rs.typesources()) == ['Limited Liability Company']"

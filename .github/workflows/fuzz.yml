@@ -1,0 +1,37 @@
+name: Weekly Bounded Fuzzing
+
+on:
+  schedule:
+    - cron: "37 5 * * 0"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  fuzz:
+    name: Fuzz (${{ matrix.target }})
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        target:
+          - fuzz_basename
+          - fuzz_custom_basename
+          - fuzz_matches
+          - fuzz_normalize
+
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+
+      - uses: dtolnay/rust-toolchain@39008827e6b4319a349e9a42dfc90579dd25f1ca # nightly
+        with:
+          toolchain: nightly
+
+      - name: Install cargo-fuzz
+        run: cargo install --locked cargo-fuzz
+
+      - name: Run bounded fuzz target (60s)
+        run: |
+          mkdir -p "/tmp/fuzz_corpus/${{ matrix.target }}"
+          cargo +nightly fuzz run "${{ matrix.target }}" "/tmp/fuzz_corpus/${{ matrix.target }}" -- -max_total_time=60 -max_len=4096

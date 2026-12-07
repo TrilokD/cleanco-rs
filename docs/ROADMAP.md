@@ -36,6 +36,11 @@
 - Benchmarks (Criterion) and zero-allocation / precomputed-term optimizations that preserve 100% behavioral parity.
 - Comprehensive rustdoc examples and CI workflow.
 
+## Stage 6 — `v0.1.0` Release Preparation (Complete)
+- Audit public APIs, rustdoc (`RUSTDOCFLAGS="-D warnings"`), `Cargo.toml` metadata, and MIT + Unicode License v3 notices.
+- Prepare `README.md`, `CHANGELOG.md` (`v0.1.0`), and `docs/RELEASE.md` with manual publication checklist and draft release notes.
+- Verify `cargo package --list`, `cargo package`, and `cargo publish --dry-run`.
+
 ## Deferred (Post-1.0 / Separate Crates)
 - Python bindings (PyO3) as a separate binding crate/package.
 - Parallel batch processing helpers.

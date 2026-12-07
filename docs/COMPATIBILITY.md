@@ -76,5 +76,6 @@ From `cleanco/clean.py` (internal/extended helpers also useful in Rust API):
 2. **Unicode 15.1.0 Lookup Tables ([`src/unicode_15_1.rs`](../src/unicode_15_1.rs))**:
    - `CASEFOLD_15_1` (1,530 entries), `MN_RANGES_15_1` (346 ranges), `WORD_RANGES_15_1` (749 ranges), and `NFKD_OVERRIDES_15_1` (125 entries where `unicode-normalization 0.1.26` Unicode 16.0 differs from Unicode 15.1.0) are generated from Python 3.13 (`unicodedata.unidata_version == "15.1.0"`).
    - Python `str.split()` whitespace (`is_whitespace()` plus `U+001C..=U+001F`) is matched exactly.
-3. **Exhaustive Audit Result**:
-   - Across all **1,112,064** non-surrogate Unicode scalar values: **0** `strip_tail` (`\w`) diffs, **0** whitespace diffs, and **0** discrepancies across all **2,022** normalization fixtures, **6,066** `basename` fixtures, and **2,585** classification fixtures.
+3. **Measured Audit Scope & Limitations**:
+   - Verified against Python 3.13 / `cleanco` v2.3 across all **1,112,064** non-surrogate single Unicode scalar values (`remove_accents`, `strip_tail` `\w`, and `str.split()` whitespace), **16** canonical combining-mark reordering sequences, and **10,673** differential fixtures (**2,022** normalization, **6,066** `basename`, **2,585** `matches`, plus **321** prepared terms, **203** `typesources`, and **417** `countrysources`) with **0** discrepancies.
+   - Single-scalar and selected multi-mark checks do not constitute exhaustive proof over all arbitrary multi-codepoint strings; any newly discovered multi-codepoint edge case will be added as a regression fixture.

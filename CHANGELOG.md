@@ -7,6 +7,14 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.1.0] - 2026-12-07
+
+### Added
+- **Stage 6 — `v0.1.0` Release Preparation**:
+  - Added complete Unicode License v3 notice in [`LICENSE-UNICODE`](LICENSE-UNICODE) and updated [`LICENSE`](LICENSE).
+  - Updated [`README.md`](README.md) with badges, installation, cleaning/classification examples, measured native Rust benchmarks, Unicode 15.1.0 scope, and attribution.
+  - Added [`docs/RELEASE.md`](docs/RELEASE.md) with manual publication steps and draft GitHub release notes.
+
 ### Added
 - **Stage 5 — Benchmarks & Optimization**:
   - Added MSRV-compatible Criterion benchmarks ([`benches/cleanco_bench.rs`](benches/cleanco_bench.rs)) for single-name latency, batch throughput (2,022 inputs), and classification, plus Python reference benchmark script ([`scripts/bench_python.py`](scripts/bench_python.py)) and report ([`docs/BENCHMARKS.md`](docs/BENCHMARKS.md)).

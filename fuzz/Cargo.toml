@@ -1,0 +1,34 @@
+[package]
+name = "cleanco-rs-fuzz"
+version = "0.0.0"
+publish = false
+edition = "2024"
+
+[workspace]
+
+[package.metadata]
+cargo-fuzz = true
+
+[dependencies]
+libfuzzer-sys = "0.4"
+cleanco-rs = { path = ".." }
+
+[[bin]]
+name = "fuzz_basename"
+path = "fuzz_targets/fuzz_basename.rs"
+doc = false
+
+[[bin]]
+name = "fuzz_custom_basename"
+path = "fuzz_targets/fuzz_custom_basename.rs"
+doc = false
+
+[[bin]]
+name = "fuzz_matches"
+path = "fuzz_targets/fuzz_matches.rs"
+doc = false
+
+[[bin]]
+name = "fuzz_normalize"
+path = "fuzz_targets/fuzz_normalize.rs"
+doc = false

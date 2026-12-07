@@ -22,3 +22,9 @@ __pycache__/
 /python/dist/
 *.whl
 *.tar.gz
+
+# Fuzz & mutation artifacts
+/fuzz/corpus/
+/fuzz/artifacts/
+/fuzz/target/
+/mutants.out/

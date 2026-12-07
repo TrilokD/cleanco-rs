@@ -124,4 +124,11 @@ fn custom_classification_sources_and_empty_inputs() {
     assert!(matches("", typesources()).is_empty());
     assert!(matches("   \t\n ", countrysources()).is_empty());
     assert!(matches("Unmatched Name", typesources()).is_empty());
+
+    // Custom slices matching the exact lengths of typesources() (203) and countrysources() (417)
+    // must not trigger the default-source pointer fast path.
+    let custom_203 = vec![("Custom203", "gmbh"); 203];
+    assert_eq!(matches("Acme GmbH", &custom_203).len(), 203);
+    let custom_417 = vec![("Custom417", "oy"); 417];
+    assert_eq!(matches("Acme Oy", &custom_417).len(), 417);
 }

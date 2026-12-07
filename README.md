@@ -8,7 +8,9 @@ An unofficial, compatibility-first, native Rust port of the Python [`cleanco`](h
 
 - **Upstream Repository:** <https://github.com/psolin/cleanco>
 - **Target Version:** `cleanco` v2.3 (commit `6567188f77e979edc2ea627b04d339144c9c02ae`)
-- **Status:** Stage 3 — Core cleaning (`basename`, `basename_with`, `custom_basename`, `CleanOptions`, `default_terms`) and classification (`typesources`, `countrysources`, `matches`) APIs implemented and verified against Python `cleanco` v2.3. Public API polish, benchmarks, and optimization are scheduled for Stage 4.
+- **Unicode Compatibility:** Pinned to Unicode 15.1.0 (matching Python 3.13)
+- **MSRV:** Rust `1.85` (Rust 2024 edition)
+- **Status:** Stage 4 — Compatibility hardening, Unicode 15.1.0 parity, JSON fixture restructuring, and cross-platform CI complete. Benchmarks, optimization, and deferred features (Python bindings, batch processing) are next.
 
 ## Usage
 

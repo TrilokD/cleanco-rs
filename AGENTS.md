@@ -8,11 +8,12 @@ Guidance for AI agents and human contributors working on `cleanco-rs`.
 
 ## Architecture & Module Plan
 
-The crate is a pure Rust library (`src/lib.rs`, Rust edition 2024) with `#![forbid(unsafe_code)]`:
+The crate is a pure Rust library (`src/lib.rs`, Rust edition 2024, MSRV `1.85`) with `#![forbid(unsafe_code)]`:
 
-- `termdata` (planned): Embedded static dictionaries (`terms_by_type`, `terms_by_country`) and `NON_NFKD_MAP` matching upstream `cleanco/termdata.py` and `cleanco/non_nfkd_map.py`.
-- `clean` (planned): Unicode normalization (`casefold` + NFKD + `Mn` removal + `NON_NFKD_MAP`), punctuation stripping, tail stripping, term preparation, `custom_basename`, and `basename`.
-- `classify` (planned): `typesources`, `countrysources`, and `matches`.
+- `termdata`: Embedded static dictionaries (`TERMS_BY_TYPE`, `TERMS_BY_COUNTRY`) and `NON_NFKD_MAP` matching upstream `cleanco/termdata.py` and `cleanco/non_nfkd_map.py`.
+- `unicode_15_1`: Generated Unicode 15.1.0 tables (`CASEFOLD_15_1`, `MN_RANGES_15_1`, `WORD_RANGES_15_1`, `NFKD_OVERRIDES_15_1`) matching Python 3.13.
+- `clean`: Unicode normalization (`casefold` + NFKD + `Mn` removal + `NON_NFKD_MAP`), punctuation stripping, tail stripping, term preparation, `custom_basename`, `basename_with`, and `basename`.
+- `classify`: `typesources`, `countrysources`, and `matches`.
 
 ## Engineering Constraints
 

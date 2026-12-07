@@ -22,7 +22,13 @@
 - Implement `typesources`, `countrysources`, and `matches` with exact v2.3 ordering, character-length sorting, and duplicate-preserving matching semantics.
 - Add unit and differential tests for classification parity across all 16 types, 67 countries, `tests/companies.csv`, custom sources, and randomized inputs.
 
-## Stage 4 — Public API Polish, Benchmarks & Optimization (Next)
+## Stage 4 — Compatibility Hardening & Repository Hygiene (Complete)
+- Pin Unicode 15.1.0 tables (`casefold`, `Mn`, `\w`, NFKD overrides) and Python whitespace semantics (`0` diffs across 1,112,064 Unicode scalar values).
+- Restructure generated fixtures into JSON files under `tests/fixtures/`.
+- Harden `custom_basename` against malformed custom terms.
+- Add GitHub Actions CI (Linux, Windows, macOS + MSRV `1.85.0`), `.gitattributes`, and `cargo package --list` hygiene.
+
+## Stage 5 — Benchmarks & Optimization (Next)
 - Ergonomic Rust API wrappers (while keeping v2.3-compatible defaults).
 - Benchmarks (Criterion) and zero-allocation / precomputed-term optimizations that preserve 100% behavioral parity.
 - Comprehensive rustdoc examples and CI workflow.

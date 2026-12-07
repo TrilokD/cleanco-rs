@@ -8,6 +8,18 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ## [Unreleased]
 
 ### Added
+- **Stage 4 — Compatibility Hardening & Repository Hygiene**:
+  - Generated deterministic Unicode 15.1.0 lookup tables ([`src/unicode_15_1.rs`](src/unicode_15_1.rs)) via [`scripts/export_unicode_15_1.py`](scripts/export_unicode_15_1.py) matching Python 3.13 (`Unicode 15.1.0`) for `casefold`, `Mn` category, `\w` word characters, and NFKD overrides, plus Python `str.split()` whitespace semantics (`U+001C..=U+001F`).
+  - Restructured generated differential fixtures into deterministic JSON files under `tests/fixtures/` (`prepared_terms.json`, `normalization.json`, `basename.json`, `typesources.json`, `countrysources.json`, `classify.json`) using `serde` / `serde_json` in `[dev-dependencies]`.
+  - Added GitHub Actions CI ([`.github/workflows/ci.yml`](.github/workflows/ci.yml)) for Linux, Windows, and macOS plus MSRV `1.85.0` verification.
+  - Added [`.gitattributes`](.gitattributes), `rust-version = "1.85"`, and `exclude` rules in [`Cargo.toml`](Cargo.toml).
+  - Added regression tests for Georgian Mtavruli, Unicode 15.1.0 vs 16.0 NFKD preservation, Python whitespace separators, and malformed custom prepared terms.
+
+### Changed & Removed
+- Removed `unicode-casefold` and `unicode-general-category` runtime dependencies from [`Cargo.toml`](Cargo.toml), leaving `unicode-normalization = "0.1.26"` as the sole runtime dependency.
+- Hardened `custom_basename` in [`src/clean.rs`](src/clean.rs) to safely ignore malformed custom term entries (`termsize == 0` or `termparts.len() != termsize`) without panicking.
+
+### Added (Earlier in Unreleased)
 - **Stage 3 — Classification APIs**:
   - Implemented `typesources`, `countrysources`, and `matches` in [`src/classify.rs`](src/classify.rs) and re-exported them from [`src/lib.rs`](src/lib.rs), with `LazyLock` caching for default type and country sources.
   - Extended [`scripts/generate_fixtures.py`](scripts/generate_fixtures.py) with `TYPESOURCES_FIXTURE` (203 entries), `COUNTRYSOURCES_FIXTURE` (417 entries), and `CLASSIFY_FIXTURES` (2,584 inputs).

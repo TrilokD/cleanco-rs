@@ -67,13 +67,14 @@ From `cleanco/clean.py` (internal/extended helpers also useful in Rust API):
 - `matches()` behavior with punctuated terms (e.g. `"MyCompany Ltd"` vs `"MyCompany Ltd."`) since `matches()` does not call `strip_punct()`.
 - Empty strings, whitespace-only strings, and punctuation-only strings.
 
-## Audited Unicode & Regex Differences (Python 3.13 / Unicode 15.1.0 vs Rust Crates)
+## Audited Unicode & Regex Parity (Python 3.13 / Unicode 15.1.0)
 
-An exhaustive comparison across all 1,112,064 non-surrogate Unicode scalar values identified the following exact differences:
+`cleanco-rs` pins Unicode semantics to **Unicode 15.1.0** (matching Python 3.13):
 
 1. **Connector Punctuation (`Pc`) in `strip_tail`**:
-   - Python's `re.UNICODE` `\w` matches `L*`, `N*`, and `U+005F` (`_`), but does **not** match the other 9 `Pc` characters (e.g. `U+203F`, `U+FF3F`). `cleanco-rs` matches Python `re` here by explicitly checking `c == '_'` rather than `GeneralCategory::ConnectorPunctuation`.
-2. **Unicode Version Deltas**:
-   - `unicode-casefold 0.2.0` reflects an older UCD table than Python 3.13 (Unicode 15.1.0), yielding **129** code point `casefold` differences (e.g., Georgian Mtavruli `U+1C90..U+1CBA`).
-   - `unicode-general-category 1.1.0` and `unicode-normalization 0.1.26` reflect Unicode 16.0, which is newer than Python 3.13's Unicode 15.1.0 (e.g., **37** `Mn` category differences and **4,382** newly assigned Unicode 16.0 `L*`/`N*` code points in `is_python_word_char`).
-   - Zero discrepancies occur across all 2,019 Stage 1 normalization fixtures and all 6,050 Stage 2 `basename` differential fixtures.
+   - Python's `re.UNICODE` `\w` matches `L*`, `N*`, and `U+005F` (`_`), and does not match the other 9 `Pc` characters (`U+203F`, `U+FF3F`, etc.). `cleanco-rs` matches this via `WORD_RANGES_15_1`.
+2. **Unicode 15.1.0 Lookup Tables ([`src/unicode_15_1.rs`](../src/unicode_15_1.rs))**:
+   - `CASEFOLD_15_1` (1,530 entries), `MN_RANGES_15_1` (346 ranges), `WORD_RANGES_15_1` (749 ranges), and `NFKD_OVERRIDES_15_1` (125 entries where `unicode-normalization 0.1.26` Unicode 16.0 differs from Unicode 15.1.0) are generated from Python 3.13 (`unicodedata.unidata_version == "15.1.0"`).
+   - Python `str.split()` whitespace (`is_whitespace()` plus `U+001C..=U+001F`) is matched exactly.
+3. **Exhaustive Audit Result**:
+   - Across all **1,112,064** non-surrogate Unicode scalar values: **0** `strip_tail` (`\w`) diffs, **0** whitespace diffs, and **0** discrepancies across all **2,022** normalization fixtures, **6,066** `basename` fixtures, and **2,585** classification fixtures.

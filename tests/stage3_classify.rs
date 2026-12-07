@@ -1,40 +1,63 @@
-#[path = "common/fixtures_data.rs"]
-mod fixtures_data;
-
 use std::collections::BTreeSet;
 
 use cleanco_rs::termdata::{TERMS_BY_COUNTRY, TERMS_BY_TYPE};
 use cleanco_rs::{countrysources, matches, typesources};
-use fixtures_data::{CLASSIFY_FIXTURES, COUNTRYSOURCES_FIXTURE, TYPESOURCES_FIXTURE};
 
 #[test]
 fn differential_typesources_matches_python_v2_3() {
-    assert_eq!(typesources(), TYPESOURCES_FIXTURE);
+    let fixture: Vec<(String, String)> =
+        serde_json::from_str(include_str!("fixtures/typesources.json"))
+            .expect("valid typesources.json");
+    assert_eq!(fixture.len(), 203);
+
+    let actual: Vec<(String, String)> = typesources()
+        .iter()
+        .map(|&(k, v)| (k.to_owned(), v.to_owned()))
+        .collect();
+    assert_eq!(actual, fixture);
 }
 
 #[test]
 fn differential_countrysources_matches_python_v2_3() {
-    assert_eq!(countrysources(), COUNTRYSOURCES_FIXTURE);
+    let fixture: Vec<(String, String)> =
+        serde_json::from_str(include_str!("fixtures/countrysources.json"))
+            .expect("valid countrysources.json");
+    assert_eq!(fixture.len(), 417);
+
+    let actual: Vec<(String, String)> = countrysources()
+        .iter()
+        .map(|&(k, v)| (k.to_owned(), v.to_owned()))
+        .collect();
+    assert_eq!(actual, fixture);
 }
 
 #[test]
-fn differential_matches_all_2584_fixtures() {
-    assert_eq!(CLASSIFY_FIXTURES.len(), 2584);
+fn differential_matches_all_fixtures() {
+    let fixture: Vec<(String, Vec<String>, Vec<String>)> =
+        serde_json::from_str(include_str!("fixtures/classify.json")).expect("valid classify.json");
+    assert_eq!(fixture.len(), 2585);
+
     let ts = typesources();
     let cs = countrysources();
 
-    for &(input, expected_types, expected_countries) in CLASSIFY_FIXTURES {
+    for (input, expected_types, expected_countries) in &fixture {
         let actual_types = matches(input, ts);
         assert_eq!(
-            actual_types.as_slice(),
-            expected_types,
+            actual_types,
+            expected_types
+                .iter()
+                .map(String::as_str)
+                .collect::<Vec<_>>(),
             "type matches mismatch for {input:?}"
         );
 
         let actual_countries = matches(input, cs);
         assert_eq!(
-            actual_countries.as_slice(),
-            expected_countries,
+            actual_countries,
+            expected_countries
+                .iter()
+                .map(String::as_str)
+                .collect::<Vec<_>>(),
             "country matches mismatch for {input:?}"
         );
     }
@@ -53,7 +76,6 @@ fn covers_all_16_types_and_67_countries() {
 
 #[test]
 fn preserves_duplicates_and_ambiguity() {
-    // "ltd" is ambiguous across 6 countries in cleanco v2.3.
     assert_eq!(
         matches("MyCompany Ltd", countrysources()),
         vec![
@@ -66,8 +88,6 @@ fn preserves_duplicates_and_ambiguity() {
         ]
     );
 
-    // "inc" appears twice in United States of America in termdata.py,
-    // and upstream matches() preserves duplicate classifier entries.
     assert_eq!(
         matches("Acme Inc", countrysources()),
         vec![
@@ -80,11 +100,9 @@ fn preserves_duplicates_and_ambiguity() {
 
 #[test]
 fn upstream_punctuation_and_multi_word_quirks() {
-    // matches() does not strip punctuation, so "ltd" matches "ltd" but not "ltd.".
     assert_eq!(matches("Acme Ltd", typesources()), vec!["Limited"]);
     assert!(matches("Acme Ltd.", typesources()).is_empty());
 
-    // Multi-word terms in sources (e.g. "pty. ltd.") never match single whitespace tokens.
     let multi_only = [("Australian Pty", "pty. ltd.")];
     assert!(matches("Acme Pty. Ltd.", &multi_only).is_empty());
 }

@@ -3,11 +3,10 @@
 
 use std::collections::BTreeSet;
 use std::sync::LazyLock;
-use unicode_casefold::UnicodeCaseFold;
-use unicode_general_category::{GeneralCategory, get_general_category};
 use unicode_normalization::UnicodeNormalization;
 
 use crate::termdata::{NON_NFKD_MAP, TERMS_BY_COUNTRY, TERMS_BY_TYPE};
+use crate::unicode_15_1::{casefold_char, is_mn, is_python_word_char, nfkd_override};
 
 static DEFAULT_TERMS: LazyLock<Vec<(usize, Vec<String>)>> = LazyLock::new(prepare_default_terms);
 
@@ -56,39 +55,55 @@ fn lookup_non_nfkd(c: char) -> Option<&'static str> {
         .map(|idx| NON_NFKD_MAP[idx].1)
 }
 
-/// Returns `true` if `c` matches Python's `re.UNICODE` `\w` character class:
-/// Unicode letters (`L*`), numbers (`N*`), and ASCII underscore (`_`, `U+005F`).
-///
-/// Note: Other `Pc` connector punctuation characters (such as `U+203F` or
-/// `U+FF3F`) do not match `\w` in Python's `re` module.
-fn is_python_word_char(c: char) -> bool {
-    c == '_'
-        || matches!(
-            get_general_category(c),
-            GeneralCategory::UppercaseLetter
-                | GeneralCategory::LowercaseLetter
-                | GeneralCategory::TitlecaseLetter
-                | GeneralCategory::ModifierLetter
-                | GeneralCategory::OtherLetter
-                | GeneralCategory::DecimalNumber
-                | GeneralCategory::LetterNumber
-                | GeneralCategory::OtherNumber
-        )
+/// Returns `true` if `c` is whitespace according to Python's `str.split()`.
+#[inline]
+pub(crate) fn is_python_whitespace(c: char) -> bool {
+    c.is_whitespace() || matches!(c, '\u{001c}'..='\u{001f}')
+}
+
+/// Split `s` on Python whitespace, collapsing consecutive whitespace and
+/// omitting empty tokens, matching Python's `str.split()`.
+#[inline]
+pub(crate) fn split_python_whitespace(s: &str) -> impl Iterator<Item = &str> {
+    s.split(is_python_whitespace)
+        .filter(|part| !part.is_empty())
 }
 
 /// Perform caseless Unicode normalization and accent/non-NFKD removal,
-/// matching `cleanco.clean.remove_accents`:
+/// matching `cleanco.clean.remove_accents` on Python 3.13 / Unicode 15.1.0:
 /// `casefold` -> `NFKD` -> filter out `Mn` -> `NON_NFKD_MAP`.
 #[must_use]
 pub fn remove_accents(text: &str) -> String {
-    let folded: String = text.chars().flat_map(UnicodeCaseFold::case_fold).collect();
+    let mut folded = String::with_capacity(text.len());
+    for c in text.chars() {
+        if let Some(mapped) = casefold_char(c) {
+            folded.push_str(mapped);
+        } else {
+            folded.push(c);
+        }
+    }
+
     let mut out = String::with_capacity(folded.len());
-    for c in folded.nfkd() {
-        if get_general_category(c) != GeneralCategory::NonspacingMark {
-            if let Some(mapped) = lookup_non_nfkd(c) {
-                out.push_str(mapped);
-            } else {
-                out.push(c);
+    for c in folded.chars() {
+        if let Some(override_str) = nfkd_override(c) {
+            for nc in override_str.chars() {
+                if !is_mn(nc) {
+                    if let Some(mapped) = lookup_non_nfkd(nc) {
+                        out.push_str(mapped);
+                    } else {
+                        out.push(nc);
+                    }
+                }
+            }
+        } else {
+            for nc in c.nfkd() {
+                if !is_mn(nc) {
+                    if let Some(mapped) = lookup_non_nfkd(nc) {
+                        out.push_str(mapped);
+                    } else {
+                        out.push(nc);
+                    }
+                }
             }
         }
     }
@@ -143,7 +158,8 @@ where
         .into_iter()
         .map(|term| {
             strip_punct(&remove_accents(term))
-                .split_whitespace()
+                .split(is_python_whitespace)
+                .filter(|part| !part.is_empty())
                 .map(str::to_owned)
                 .collect()
         })
@@ -173,6 +189,8 @@ pub fn default_terms() -> &'static [(usize, Vec<String>)] {
 /// terms using the provided `terms` and `options`.
 ///
 /// Mirrors `cleanco.clean.custom_basename` in Python `cleanco` v2.3.
+/// Malformed `terms` entries (such as `termsize == 0` or `termparts.len() != termsize`)
+/// are safely ignored without panicking.
 ///
 /// # Examples
 ///
@@ -189,9 +207,9 @@ pub fn custom_basename(
     options: CleanOptions,
 ) -> String {
     let name = strip_tail(name);
-    let mut nparts: Vec<&str> = name.split_whitespace().collect();
+    let mut nparts: Vec<&str> = split_python_whitespace(name).collect();
     let nname = normalized(name);
-    let mut nnparts: Vec<String> = nname.split_whitespace().map(strip_punct).collect();
+    let mut nnparts: Vec<String> = split_python_whitespace(&nname).map(strip_punct).collect();
     let nnsize = nnparts.len();
 
     if options.suffix {
@@ -240,16 +258,17 @@ pub fn custom_basename(
                         }
                     }
                 }
-            } else if termsize == 1 && nnparts.len() > 2 {
-                let target = &termparts[0];
-                if let Some(idx) = nnparts[1..nnparts.len() - 1]
+            } else if termsize == 1
+                && termparts.len() == 1
+                && nnparts.len() > 2
+                && let Some(target) = termparts.first()
+                && let Some(idx) = nnparts[1..nnparts.len() - 1]
                     .iter()
                     .position(|part| part == target)
-                {
-                    nnparts.remove(idx + 1);
-                    if idx + 1 < nparts.len() {
-                        nparts.remove(idx + 1);
-                    }
+            {
+                nnparts.remove(idx + 1);
+                if idx + 1 < nparts.len() {
+                    nparts.remove(idx + 1);
                 }
             }
         }

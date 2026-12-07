@@ -2,13 +2,17 @@
 name = "cleanco-rs"
 version = "0.1.0"
 edition = "2024"
+rust-version = "1.85"
 license = "MIT"
 description = "Unofficial, compatibility-first, native Rust port of the Python Cleanco library (v2.3)"
 readme = "README.md"
 keywords = ["company", "organization", "normalization", "cleanco", "nlp"]
 categories = ["text-processing"]
+exclude = [".github/", ".gitattributes", "scripts/"]
 
 [dependencies]
-unicode-casefold = "0.2.0"
-unicode-general-category = "1.1.0"
 unicode-normalization = "0.1.26"
+
+[dev-dependencies]
+serde = { version = "1.0", features = ["derive"] }
+serde_json = "1.0"

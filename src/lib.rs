@@ -19,6 +19,7 @@
 pub mod classify;
 pub mod clean;
 pub mod termdata;
+mod unicode_15_1;
 
 pub use classify::{countrysources, matches, typesources};
 pub use clean::{

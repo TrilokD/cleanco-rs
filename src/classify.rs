@@ -3,7 +3,7 @@
 
 use std::sync::LazyLock;
 
-use crate::clean::{normalized, strip_tail};
+use crate::clean::{normalized, split_python_whitespace, strip_tail};
 use crate::termdata::{TERMS_BY_COUNTRY, TERMS_BY_TYPE};
 
 static TYPE_SOURCES: LazyLock<Vec<(&'static str, &'static str)>> =
@@ -91,7 +91,7 @@ where
     T: AsRef<str>,
 {
     let name = strip_tail(name);
-    let nparts: Vec<String> = name.split_whitespace().map(normalized).collect();
+    let nparts: Vec<String> = split_python_whitespace(name).map(normalized).collect();
 
     let mut result = Vec::new();
     for (classifier, term) in sources {

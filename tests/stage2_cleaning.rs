@@ -1,8 +1,4 @@
-#[path = "common/fixtures_data.rs"]
-mod fixtures_data;
-
 use cleanco_rs::{CleanOptions, basename, basename_with, custom_basename, prepare_terms};
-use fixtures_data::BASENAME_FIXTURES;
 
 #[test]
 fn upstream_basic_cleanups() {
@@ -103,28 +99,52 @@ fn custom_prepared_terms_and_order_sensitivity() {
         custom_basename("Baz Acme Foo", &terms, CleanOptions::all()),
         "Acme"
     );
-    // Repeated suffixes depend on prepared term ordering:
-    // "Hello World Oy Ab" strips "ab" then "oy" in one pass, whereas
-    // "Hello World Ab Oy" strips "oy" in pass 1 and leaves "Ab" for pass 2.
     assert_eq!(basename("Hello World Oy Ab"), "Hello World");
     assert_eq!(basename("Hello World Ab Oy"), "Hello World Ab");
     assert_eq!(basename(&basename("Hello World Ab Oy")), "Hello World");
 }
 
 #[test]
+fn malformed_custom_terms_never_panic() {
+    let malformed = vec![
+        (0, vec![]),
+        (1, vec![]),
+        (2, vec!["onlyone".to_owned()]),
+        (1, vec!["a".to_owned(), "b".to_owned()]),
+    ];
+    assert_eq!(
+        custom_basename("Acme Corp Ltd", &malformed, CleanOptions::all()),
+        "Acme Corp Ltd"
+    );
+    assert_eq!(custom_basename("", &malformed, CleanOptions::all()), "");
+}
+
+#[test]
+fn python_whitespace_and_unicode_15_1_cleaning() {
+    assert_eq!(basename("Acme\u{001c}Oy"), "Acme");
+    assert_eq!(
+        basename("\u{1c90}\u{1c91}\u{1c92} Oy"),
+        "\u{1c90}\u{1c91}\u{1c92}"
+    );
+}
+
+#[test]
 fn differential_basename_matches_python_v2_3() {
-    assert_eq!(BASENAME_FIXTURES.len(), 6050);
-    for &(input, suffix, prefix, middle, expected) in BASENAME_FIXTURES {
+    let fixture: Vec<(String, bool, bool, bool, String)> =
+        serde_json::from_str(include_str!("fixtures/basename.json")).expect("valid basename.json");
+    assert_eq!(fixture.len(), 6066);
+
+    for (input, suffix, prefix, middle, expected) in &fixture {
         let actual = basename_with(
             input,
             CleanOptions {
-                suffix,
-                prefix,
-                middle,
+                suffix: *suffix,
+                prefix: *prefix,
+                middle: *middle,
             },
         );
         assert_eq!(
-            actual, expected,
+            &actual, expected,
             "basename_with({input:?}, suffix={suffix}, prefix={prefix}, middle={middle}) mismatch"
         );
     }

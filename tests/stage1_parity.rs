@@ -1,12 +1,8 @@
-#[path = "common/fixtures_data.rs"]
-mod fixtures_data;
-
 use cleanco_rs::termdata::{NON_NFKD_MAP, TERMS_BY_COUNTRY, TERMS_BY_TYPE};
 use cleanco_rs::{
     get_unique_terms, normalized, prepare_default_terms, prepare_terms, remove_accents,
     strip_punct, strip_tail,
 };
-use fixtures_data::{NORMALIZATION_FIXTURES, PREPARED_TERMS_FIXTURE};
 
 #[test]
 fn data_integrity_counts() {
@@ -30,34 +26,32 @@ fn data_integrity_counts() {
 
 #[test]
 fn differential_prepare_default_terms_matches_python_v2_3() {
-    let actual = prepare_default_terms();
-    assert_eq!(actual.len(), PREPARED_TERMS_FIXTURE.len());
+    let fixture: Vec<(usize, Vec<String>)> =
+        serde_json::from_str(include_str!("fixtures/prepared_terms.json"))
+            .expect("valid prepared_terms.json");
+    assert_eq!(fixture.len(), 321);
 
-    for (idx, ((actual_len, actual_parts), &(expected_len, expected_parts))) in
-        actual.iter().zip(PREPARED_TERMS_FIXTURE.iter()).enumerate()
-    {
-        assert_eq!(
-            *actual_len, expected_len,
-            "token count mismatch at index {idx}: actual={actual_parts:?}, expected={expected_parts:?}"
-        );
-        let actual_refs: Vec<&str> = actual_parts.iter().map(String::as_str).collect();
-        assert_eq!(
-            actual_refs.as_slice(),
-            expected_parts,
-            "tokens mismatch at index {idx}"
-        );
-    }
+    let actual = prepare_default_terms();
+    assert_eq!(actual, fixture);
 }
 
 #[test]
 fn differential_normalization_and_stripping_match_python_v2_3() {
-    for &(input, expected_norm, expected_punct, expected_tail) in NORMALIZATION_FIXTURES {
+    let fixture: Vec<(String, String, String, String)> =
+        serde_json::from_str(include_str!("fixtures/normalization.json"))
+            .expect("valid normalization.json");
+    assert_eq!(fixture.len(), 2022);
+
+    for (input, expected_norm, expected_punct, expected_tail) in &fixture {
         let actual_norm = normalized(input);
-        assert_eq!(actual_norm, expected_norm, "normalized({input:?}) mismatch");
+        assert_eq!(
+            &actual_norm, expected_norm,
+            "normalized({input:?}) mismatch"
+        );
 
         let actual_punct = strip_punct(&actual_norm);
         assert_eq!(
-            actual_punct, expected_punct,
+            &actual_punct, expected_punct,
             "strip_punct(normalized({input:?})) mismatch"
         );
 
@@ -88,7 +82,7 @@ fn prepare_terms_is_deterministic_regardless_of_input_order() {
 }
 
 #[test]
-fn edge_cases_empty_whitespace_punctuation_and_unicode() {
+fn edge_cases_empty_whitespace_punctuation_and_unicode_15_1() {
     assert_eq!(remove_accents(""), "");
     assert_eq!(strip_punct(""), "");
     assert_eq!(strip_tail(""), "");
@@ -109,4 +103,15 @@ fn edge_cases_empty_whitespace_punctuation_and_unicode() {
     assert_eq!(normalized("İstanbul"), "istanbul");
     assert_eq!(normalized("ﬁrm ﬀ"), "firm ff");
     assert_eq!(normalized("ОАО Порт"), "оао порт");
+
+    // Georgian Mtavruli (Unicode 11+ / 15.1.0 casefold)
+    assert_eq!(
+        normalized("\u{1c90}\u{1c91}\u{1c92}"),
+        "\u{10d0}\u{10d1}\u{10d2}"
+    );
+    // Unicode 15.1.0 vs 16.0 NFKD preservation
+    assert_eq!(
+        normalized("\u{0558}\u{209d}\u{a7f1}"),
+        "\u{0558}\u{209d}\u{a7f1}"
+    );
 }

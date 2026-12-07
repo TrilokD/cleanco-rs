@@ -51,11 +51,12 @@ From `cleanco/clean.py` (internal/extended helpers also useful in Rust API):
    - Joins remaining `nparts` with `" "` and applies `strip_tail(...)`.
 
 6. **`typesources()`, `countrysources()`, `matches(name, sources)`**
-   - `typesources()` / `countrysources()`: flattens `terms_by_type` / `terms_by_country` in dictionary iteration order and stably sorts by character length of `term` descending (`len(part[1])`, `reverse=True`).
+   - `typesources()` / `countrysources()`: flattens `terms_by_type` / `terms_by_country` in dictionary iteration order and stably sorts by Unicode character length of `term` descending (`term.chars().count()`).
    - `matches(name, sources)`:
      - Calls `strip_tail(name)`, splits on whitespace, and normalizes each token with `normalized(p)` (**without** `strip_punct`).
      - For each `(classifier, term)` in `sources`, normalizes `term` with `normalized(term)` and checks if `nterm` is equal to any token in `nparts`.
-     - Appends `classifier` for each matching `(classifier, term)` pair (may include duplicates if multiple terms for the same classifier match).
+     - Appends `classifier` for each matching `(classifier, term)` pair (preserving upstream order and duplicate classifiers when multiple entries for the same classifier match).
+     - Note: in upstream `cleanco` v2.3, `cleanco/classify.py`'s docstring example for `countrysources()` (`['New Zealand', 'United Kingdom', 'United States of America']`) is outdated; actual v2.3 `matches("MyCompany Ltd", countrysources())` returns `['Hong Kong', 'Israel', 'New Zealand', 'Pakistan', 'United Kingdom', 'United States of America']`, which `cleanco-rs` matches.
 
 ## Edge Cases to Verify in Differential Tests
 

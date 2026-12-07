@@ -18,11 +18,11 @@
 - Port all upstream `tests/test_cleanname.py` cases to Rust tests.
 - Build a differential test suite comparing `cleanco-rs` against Python `cleanco` v2.3 on `tests/companies.csv`, all flag combinations, all 321 terms in all positions, and seeded randomized inputs.
 
-## Stage 3 — Classification (`typesources`, `countrysources`, `matches`) (Next)
-- Implement `typesources`, `countrysources`, and `matches` with exact v2.3 ordering and matching semantics.
-- Add unit and differential tests for classification parity.
+## Stage 3 — Classification (`typesources`, `countrysources`, `matches`) (Complete)
+- Implement `typesources`, `countrysources`, and `matches` with exact v2.3 ordering, character-length sorting, and duplicate-preserving matching semantics.
+- Add unit and differential tests for classification parity across all 16 types, 67 countries, `tests/companies.csv`, custom sources, and randomized inputs.
 
-## Stage 4 — Public API Polish, Benchmarks & Optimization
+## Stage 4 — Public API Polish, Benchmarks & Optimization (Next)
 - Ergonomic Rust API wrappers (while keeping v2.3-compatible defaults).
 - Benchmarks (Criterion) and zero-allocation / precomputed-term optimizations that preserve 100% behavioral parity.
 - Comprehensive rustdoc examples and CI workflow.

@@ -8,17 +8,32 @@ An unofficial, compatibility-first, native Rust port of the Python [`cleanco`](h
 
 - **Upstream Repository:** <https://github.com/psolin/cleanco>
 - **Target Version:** `cleanco` v2.3 (commit `6567188f77e979edc2ea627b04d339144c9c02ae`)
-- **Status:** Stage 2 — Core cleaning APIs (`basename`, `basename_with`, `custom_basename`, `CleanOptions`, `default_terms`) implemented and verified against Python `cleanco` v2.3. Classification APIs (`typesources`, `countrysources`, `matches`) are scheduled for Stage 3.
+- **Status:** Stage 3 — Core cleaning (`basename`, `basename_with`, `custom_basename`, `CleanOptions`, `default_terms`) and classification (`typesources`, `countrysources`, `matches`) APIs implemented and verified against Python `cleanco` v2.3. Public API polish, benchmarks, and optimization are scheduled for Stage 4.
 
 ## Usage
 
 ```rust
-use cleanco_rs::{CleanOptions, basename, basename_with};
+use cleanco_rs::{CleanOptions, basename, basename_with, countrysources, matches, typesources};
 
 assert_eq!(basename("Some Big Pharma, LLC"), "Some Big Pharma");
 assert_eq!(
     basename_with("Oy Hello World Ab", CleanOptions::all()),
     "Hello World"
+);
+assert_eq!(
+    matches("Some Big Pharma, LLC", typesources()),
+    vec!["Limited Liability Company"]
+);
+assert_eq!(
+    matches("MyCompany Ltd", countrysources()),
+    vec![
+        "Hong Kong",
+        "Israel",
+        "New Zealand",
+        "Pakistan",
+        "United Kingdom",
+        "United States of America",
+    ]
 );
 ```
 

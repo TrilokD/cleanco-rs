@@ -8,6 +8,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ## [Unreleased]
 
 ### Added
+- **Stage 3 — Classification APIs**:
+  - Implemented `typesources`, `countrysources`, and `matches` in [`src/classify.rs`](src/classify.rs) and re-exported them from [`src/lib.rs`](src/lib.rs), with `LazyLock` caching for default type and country sources.
+  - Extended [`scripts/generate_fixtures.py`](scripts/generate_fixtures.py) with `TYPESOURCES_FIXTURE` (203 entries), `COUNTRYSOURCES_FIXTURE` (417 entries), and `CLASSIFY_FIXTURES` (2,584 inputs).
+  - Added Stage 3 differential and unit tests in [`tests/stage3_classify.rs`](tests/stage3_classify.rs) covering all 16 organization types, all 67 country keys, duplicate/ambiguous matches, multi-word/punctuation quirks, custom sources, and executable doc-tests.
 - **Stage 2 — Core Cleaning Algorithms**:
   - Implemented `CleanOptions`, `default_terms` (cached via `std::sync::LazyLock`), `custom_basename`, `basename_with`, and `basename` in [`src/clean.rs`](src/clean.rs) and re-exported them from [`src/lib.rs`](src/lib.rs).
   - Added executable Rust doc-tests and ported all upstream `tests/test_cleanname.py` cases plus 6,050 differential `basename` fixtures (covering `tests/companies.csv`, all 8 flag combinations, all 321 unique terms in prefix/middle/suffix/standalone positions, and 500 seeded randomized inputs) in [`tests/stage2_cleaning.rs`](tests/stage2_cleaning.rs).

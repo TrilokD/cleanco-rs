@@ -8,7 +8,11 @@ An unofficial, compatibility-first, native Rust port of the Python [`cleanco`](h
 
 - **Upstream Repository:** <https://github.com/psolin/cleanco>
 - **Target Version:** `cleanco` v2.3 (commit `6567188f77e979edc2ea627b04d339144c9c02ae`)
-- **Status:** Stage 0 — Repository initialization and upstream audit complete. Normalization and classification algorithms are not yet implemented.
+- **Status:** Stage 1 — Embedded `cleanco` v2.3 dictionaries, `NON_NFKD_MAP`, Unicode normalization (`remove_accents` / `normalized`), `strip_punct`, `strip_tail`, and `prepare_default_terms` implemented and verified against Python `cleanco` v2.3. `basename`, `custom_basename`, and classification APIs are scheduled for Stages 2–3.
+
+## Comparison with Existing Rust Crates
+
+- **`aat-company`**: An existing Rust crate for company name cleaning/normalization. `cleanco-rs` differs by targeting **strict behavioral compatibility with Python `cleanco` v2.3**—preserving its exact Unicode normalization pipeline (`casefold` -> `NFKD` -> `Mn` removal -> `NON_NFKD_MAP`), legal term dictionaries (`terms_by_type`, `terms_by_country`), deterministic term ordering, and classification semantics so users migrating from Python `cleanco` get identical results.
 
 ## Design Goals
 

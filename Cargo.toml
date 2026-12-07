@@ -9,3 +9,6 @@ keywords = ["company", "organization", "normalization", "cleanco", "nlp"]
 categories = ["text-processing"]
 
 [dependencies]
+unicode-casefold = "0.2.0"
+unicode-general-category = "1.1.0"
+unicode-normalization = "0.1.26"

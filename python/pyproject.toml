@@ -1,0 +1,34 @@
+[build-system]
+requires = ["maturin>=1.7,<2.0"]
+build-backend = "maturin"
+
+[project]
+name = "cleanco-rs"
+version = "0.1.0"
+description = "Unofficial, compatibility-first, native Rust port of Cleanco v2.3"
+readme = "README.md"
+requires-python = ">=3.10"
+license = "MIT"
+license-files = ["LICENSE-MIT", "LICENSE-UNICODE-V3"]
+keywords = ["company", "organization", "normalization", "cleanco", "rust"]
+classifiers = [
+    "Intended Audience :: Developers",
+    "License :: OSI Approved :: MIT License",
+    "Programming Language :: Python :: 3",
+    "Programming Language :: Python :: 3.10",
+    "Programming Language :: Python :: 3.11",
+    "Programming Language :: Python :: 3.12",
+    "Programming Language :: Python :: 3.13",
+    "Programming Language :: Rust",
+    "Topic :: Office/Business",
+]
+
+[project.urls]
+Homepage = "https://github.com/TrilokD/cleanco-rs"
+Repository = "https://github.com/TrilokD/cleanco-rs"
+Documentation = "https://github.com/TrilokD/cleanco-rs/blob/main/docs/PYTHON.md"
+
+[tool.maturin]
+python-source = "python"
+module-name = "cleanco_rs._cleanco_rs"
+features = ["pyo3/extension-module"]

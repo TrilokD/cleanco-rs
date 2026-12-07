@@ -7,6 +7,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+- **Stage 7 — Python Bindings & PyPI Integration**:
+  - Added isolated PyO3 + Maturin binding crate in [`python/`](python/) (`cleanco-rs` distribution, `cleanco_rs` module, `v0.1.0`, `abi3-py310`, `requires-python >= 3.10`, MSRV `1.85`).
+  - Exposed `basename`, `custom_basename`, `prepare_default_terms`, `typesources`, `countrysources`, and `matches` with Python type hints, docstrings, and `py.typed`.
+  - Added Python test suite ([`python/tests/test_cleanco_rs.py`](python/tests/test_cleanco_rs.py)) and cross-platform wheel build/test CI ([`.github/workflows/wheels.yml`](.github/workflows/wheels.yml)) for Windows x86_64, Linux x86_64/ARM64, and macOS Intel/Apple Silicon.
+  - Added [`docs/PYTHON.md`](docs/PYTHON.md) and [`docs/PYPI_RELEASE.md`](docs/PYPI_RELEASE.md) with measured PyO3 vs Python `cleanco` v2.3 benchmarks, `sdist`/`twine check` verification, and manual TestPyPI/PyPI release steps.
+
 ## [0.1.0] - 2026-12-07
 
 ### Added

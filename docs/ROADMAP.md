@@ -41,7 +41,11 @@
 - Prepare `README.md`, `CHANGELOG.md` (`v0.1.0`), and `docs/RELEASE.md` with manual publication checklist and draft release notes.
 - Verify `cargo package --list`, `cargo package`, and `cargo publish --dry-run`.
 
+## Stage 7 — Python Bindings & PyPI Integration (Complete)
+- Add isolated PyO3 + Maturin crate in `python/` (`cleanco-rs` distribution, `cleanco_rs` import, `abi3-py310`, `v0.1.0`).
+- Verify `basename`, `custom_basename`, `prepare_default_terms`, `typesources`, `countrysources`, and `matches` against upstream `tests/test_cleanname.py` and JSON differential fixtures in a clean venv.
+- Configure cross-platform wheel CI (`.github/workflows/wheels.yml`) and document Python usage & binding benchmarks in `docs/PYTHON.md`.
+
 ## Deferred (Post-1.0 / Separate Crates)
-- Python bindings (PyO3) as a separate binding crate/package.
 - Parallel batch processing helpers.
 - Opt-in term dictionary fixes beyond upstream v2.3.

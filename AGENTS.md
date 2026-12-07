@@ -14,6 +14,7 @@ The crate is a pure Rust library (`src/lib.rs`, Rust edition 2024, MSRV `1.85`) 
 - `unicode_15_1`: Generated Unicode 15.1.0 tables (`CASEFOLD_15_1`, `MN_RANGES_15_1`, `WORD_RANGES_15_1`, `NFKD_OVERRIDES_15_1`) matching Python 3.13.
 - `clean`: Unicode normalization (`casefold` + NFKD + `Mn` removal + `NON_NFKD_MAP`), punctuation stripping, tail stripping, term preparation, `custom_basename`, `basename_with`, and `basename`.
 - `classify`: `typesources`, `countrysources`, and `matches`.
+- `python/` (separate Cargo workspace): PyO3 + Maturin Python binding crate (`cleanco-rs-py` -> `cleanco_rs` Python module), isolated from the root Rust crate and excluded from crates.io packaging.
 
 ## Engineering Constraints
 

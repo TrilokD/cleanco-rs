@@ -12,8 +12,13 @@
 .DS_Store
 Thumbs.db
 
-# Python / local scratch artifacts (if used for differential testing)
+# Python / local scratch artifacts
 .venv/
+.venv*/
 __pycache__/
 *.pyc
 .pytest_cache/
+/python/target/
+/python/dist/
+*.whl
+*.tar.gz

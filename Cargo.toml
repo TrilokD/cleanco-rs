@@ -10,7 +10,7 @@ documentation = "https://docs.rs/cleanco-rs"
 readme = "README.md"
 keywords = ["company", "organization", "normalization", "cleanco", "nlp"]
 categories = ["text-processing"]
-exclude = [".github/", ".gitattributes", "scripts/"]
+exclude = [".github/", ".gitattributes", "python/", "scripts/"]
 
 [dependencies]
 unicode-normalization = "0.1.26"

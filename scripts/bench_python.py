@@ -69,10 +69,16 @@ def bench_batch(name: str, fn, inputs: list[str], rounds: int = 7) -> dict:
 def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument(
+        "--module",
+        choices=("cleanco", "cleanco_rs"),
+        default="cleanco",
+        help="Python module to benchmark (default: cleanco)",
+    )
+    parser.add_argument(
         "--upstream-dir",
         type=pathlib.Path,
-        required=True,
-        help="Path to local cleanco git checkout at tag 2.3",
+        default=None,
+        help="Path to local cleanco git checkout at tag 2.3 (required for --module cleanco)",
     )
     parser.add_argument(
         "--fixtures",
@@ -82,10 +88,17 @@ def main() -> int:
     )
     args = parser.parse_args()
 
-    verify_upstream_commit(args.upstream_dir)
-    sys.path.insert(0, str(args.upstream_dir))
-    from cleanco import basename, countrysources, matches, typesources  # type: ignore
-    from cleanco.clean import remove_accents  # type: ignore
+    if args.module == "cleanco":
+        if args.upstream_dir is None:
+            raise RuntimeError("--upstream-dir is required when --module cleanco")
+        verify_upstream_commit(args.upstream_dir)
+        sys.path.insert(0, str(args.upstream_dir))
+        from cleanco import basename, countrysources, matches, typesources  # type: ignore
+        from cleanco.clean import remove_accents  # type: ignore
+    else:
+        from cleanco_rs import basename, countrysources, matches, typesources  # type: ignore
+
+        remove_accents = None
 
     ts = typesources()
     cs = countrysources()
@@ -102,11 +115,24 @@ def main() -> int:
                 "Oy Hello Pty. Ltd. World Ab", suffix=True, prefix=True, middle=True
             ),
         ),
-        bench_single("remove_accents_ascii", lambda: remove_accents("Some Big Pharma, LLC")),
-        bench_single("remove_accents_unicode", lambda: remove_accents("Säätämö Straße Łoś ОАО")),
-        bench_single("matches_typesources", lambda: matches("Some Big Pharma, LLC", ts)),
+        bench_single(
+            "matches_typesources", lambda: matches("Some Big Pharma, LLC", ts)
+        ),
         bench_single("matches_countrysources", lambda: matches("MyCompany Ltd", cs)),
     ]
+    if remove_accents is not None:
+        single_results.extend(
+            [
+                bench_single(
+                    "remove_accents_ascii",
+                    lambda: remove_accents("Some Big Pharma, LLC"),
+                ),
+                bench_single(
+                    "remove_accents_unicode",
+                    lambda: remove_accents("Säätämö Straße Łoś ОАО"),
+                ),
+            ]
+        )
 
     batch_results = [
         bench_batch(
@@ -129,8 +155,9 @@ def main() -> int:
     print(
         json.dumps(
             {
+                "module": args.module,
                 "python_version": sys.version.split()[0],
-                "upstream_commit": EXPECTED_COMMIT,
+                "upstream_commit": EXPECTED_COMMIT if args.module == "cleanco" else None,
                 "single": single_results,
                 "batch": batch_results,
             },

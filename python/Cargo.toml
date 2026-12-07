@@ -1,0 +1,21 @@
+[workspace]
+
+[package]
+name = "cleanco-rs-py"
+version = "0.1.0"
+edition = "2024"
+rust-version = "1.85"
+license = "MIT"
+description = "Python bindings for cleanco-rs (unofficial native Rust port of Cleanco v2.3)"
+repository = "https://github.com/TrilokD/cleanco-rs"
+documentation = "https://github.com/TrilokD/cleanco-rs/blob/main/docs/PYTHON.md"
+publish = false
+exclude = []
+
+[lib]
+name = "_cleanco_rs"
+crate-type = ["cdylib"]
+
+[dependencies]
+cleanco-rs = { path = ".." }
+pyo3 = { version = "0.30.1", features = ["abi3-py310"] }

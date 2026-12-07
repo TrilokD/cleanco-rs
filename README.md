@@ -107,6 +107,7 @@ Measured on AMD Ryzen AI 9 HX 370 (Windows, `rustc 1.100.0`, `Python 3.13.14`) u
 - [`docs/COMPATIBILITY.md`](docs/COMPATIBILITY.md) — API parity specification and edge cases.
 - [`docs/BENCHMARKS.md`](docs/BENCHMARKS.md) — Measured Criterion vs Python `cleanco` v2.3 benchmarks and reproducibility guide.
 - [`docs/ROADMAP.md`](docs/ROADMAP.md) — Staged development plan.
+- [`docs/PYTHON.md`](docs/PYTHON.md) — Python bindings (`PyO3` + `Maturin`), API usage, `abi3`, and binding benchmarks.
 - [`docs/RELEASE.md`](docs/RELEASE.md) — Manual release procedure and `v0.1.0` release notes.
 
 ## Upstream Attribution & License

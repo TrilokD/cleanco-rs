@@ -224,7 +224,7 @@ jobs:
           "$PY" -m pip install python/dist/*.whl
           "$PY" -m pytest -v python/tests/test_cleanco_rs.py
 
-      - uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f # v6
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: python-dist-${{ matrix.platform.target }}-${{ matrix.platform.os }}
           path: python/dist/*.whl
@@ -252,7 +252,7 @@ jobs:
           command: sdist
           args: --out dist
 
-      - uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f # v6
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: python-dist-sdist
           path: python/dist/*.tar.gz
@@ -309,7 +309,7 @@ jobs:
           python -m pip install --upgrade pip twine
           twine check --strict dist/*
 
-      - uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f # v6
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: verified-python-dist
           path: dist/*
